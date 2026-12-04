@@ -19,11 +19,19 @@ import {
   ENGLISH_TAWJIHI_RUBRIC_30,
 } from "@/data/englishMinistryKnowledgeBase";
 import { AIMessage, callGeminiAI } from "@/lib/aiClient";
+import { bearerFrom, PlatformAiError } from "@/lib/platformAi";
 import { EvaluationResult } from "@/lib/ministryAnalyzer";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  const accessToken = bearerFrom(req);
+  if (!accessToken) {
+    return NextResponse.json(
+      { error: "سجّل الدخول بحساب ذروة العلم لتستخدم بَيَان", code: "auth_required" },
+      { status: 401 }
+    );
+  }
   try {
     const body = await req.json();
     const {
@@ -33,7 +41,6 @@ export async function POST(req: NextRequest) {
       editorText = "",
       subject = "arabic",
       evaluationContext = null,
-      apiKey: clientApiKey,
     }: {
       messages?: { role: "user" | "assistant"; content: string }[];
       currentTopic?: string;
@@ -41,7 +48,6 @@ export async function POST(req: NextRequest) {
       editorText?: string;
       subject?: "arabic" | "english";
       evaluationContext?: EvaluationResult | null;
-      apiKey?: string;
     } = body;
 
     const lastUserMessage =
@@ -141,7 +147,7 @@ ${
       messages: aiMessages,
       maxTokens: 1100,
       temperature: 0.45,
-      clientApiKey,
+      accessToken,
     });
 
     return NextResponse.json({
@@ -152,6 +158,9 @@ ${
     });
   } catch (error: unknown) {
     console.error("Error in /api/chat:", error);
+    if (error instanceof PlatformAiError) {
+      return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
+    }
     return NextResponse.json(
       {
         error:

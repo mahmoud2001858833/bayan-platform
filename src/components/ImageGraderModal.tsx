@@ -23,7 +23,6 @@ interface ImageGraderModalProps {
   scale: GradingScale;
   genre: ArtGenre | EnglishArtGenre;
   subject?: "arabic" | "english";
-  apiKey: string;
   onEvaluationComplete?: (result: EvaluationResult) => void;
   onApplyModelToEditor?: (modelText: string) => void;
 }
@@ -33,7 +32,6 @@ export default function ImageGraderModal({
   scale,
   genre,
   subject = "arabic",
-  apiKey,
   onEvaluationComplete,
   onApplyModelToEditor,
 }: ImageGraderModalProps) {
@@ -246,7 +244,6 @@ export default function ImageGraderModal({
           genre,
           subject,
           runId: Date.now(),
-          apiKey,
         }),
       });
 
@@ -552,7 +549,6 @@ export default function ImageGraderModal({
         <EvaluationReportView
           result={evalResult}
           subject={subject}
-          apiKey={apiKey}
           isFromImages={true}
           onReEvaluate={handleEvaluateImages}
           onApplyModelToEditor={onApplyModelToEditor}

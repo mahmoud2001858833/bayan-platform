@@ -30,6 +30,7 @@ import {
   ENGLISH_SPERS_STRATEGY,
   ENGLISH_TAWJIHI_RUBRIC_30,
 } from "@/data/englishMinistryKnowledgeBase";
+import { authFetch } from "@/lib/supabase";
 
 interface EnglishReferenceGuidesProps {
   onSelectTopicForPractice: (topicTitle: string) => void;
@@ -67,7 +68,7 @@ export default function EnglishReferenceGuides({
     if (!interactiveTopic.trim() || isGeneratingAiMap) return;
     setIsGeneratingAiMap(true);
     try {
-      const res = await fetch("/api/ai-assist", {
+      const res = await authFetch("/api/ai-assist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
