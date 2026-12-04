@@ -107,7 +107,7 @@ export function althrowCookieStorage(): Storage | undefined {
 
 /** Go sign in on althrow.com and come back here (or to `returnTo`) already signed in. */
 export function signInViaAlthrow(returnTo?: string) {
-  const to = returnTo ?? window.location.href.split('#')[0];
+  const to = returnTo ?? (window.location.href.split('#')[0] || window.location.href);
   window.location.assign(`${ALTHROW_MAIN_SITE}/sso?to=${encodeURIComponent(to)}`);
 }
 
@@ -122,7 +122,7 @@ type AuthClient = {
 export async function consumeSsoToken(supabase: AuthClient): Promise<boolean> {
   if (typeof window === 'undefined') return false;
   const m = /(?:^#|&)sso_token=([^&]+)/.exec(window.location.hash);
-  if (!m) return false;
+  if (!m?.[1]) return false;
   const tokenHash = decodeURIComponent(m[1]);
   window.history.replaceState(null, '', window.location.pathname + window.location.search);
   const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'magiclink' });
