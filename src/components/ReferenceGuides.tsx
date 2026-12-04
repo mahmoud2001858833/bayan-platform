@@ -27,6 +27,7 @@ import {
   PUNCTUATION_AND_SPELLING_RULES,
   TAWJIHI_RUBRIC_30,
 } from "@/data/ministryKnowledgeBase";
+import { authFetch } from "@/lib/supabase";
 
 interface ReferenceGuidesProps {
   onSelectTopicForPractice: (topicTitle: string) => void;
@@ -55,7 +56,7 @@ export default function ReferenceGuides({
     if (!interactiveTopic.trim() || isGeneratingAiMap) return;
     setIsGeneratingAiMap(true);
     try {
-      const res = await fetch("/api/ai-assist", {
+      const res = await authFetch("/api/ai-assist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

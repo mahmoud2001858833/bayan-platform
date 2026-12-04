@@ -7,10 +7,8 @@ import {
   CalendarCheck,
   BookOpen,
   Flame,
-  KeyRound,
   Bell,
   Sparkles,
-  CheckCircle2,
   PanelLeftClose,
   PanelLeftOpen,
   Award,
@@ -28,6 +26,7 @@ import {
   ENGLISH_35_MINISTRY_TOPICS,
 } from "@/data/englishMinistryKnowledgeBase";
 import GradingEngine from "@/components/GradingEngine";
+import AlthrowBar from "@/components/AlthrowBar";
 import EnglishGradingEngine from "@/components/EnglishGradingEngine";
 import MinistryChatCoach from "@/components/MinistryChatCoach";
 import WritingScheduler, { ScheduledTask } from "@/components/WritingScheduler";
@@ -144,9 +143,6 @@ export default function BayanPlatformPage() {
   const [showSideCoach, setShowSideCoach] = useState<boolean>(true);
   const [streakDays, setStreakDays] = useState<number>(4);
 
-  const [apiKey, setApiKey] = useState<string>("");
-  const [showApiModal, setShowApiModal] = useState<boolean>(false);
-  const [tempKeyInput, setTempKeyInput] = useState<string>("");
   const [hydrated, setHydrated] = useState<boolean>(false);
 
   const isEnglish = subject === "english";
@@ -190,11 +186,8 @@ export default function BayanPlatformPage() {
       if (savedStreak) {
         setStreakDays(Number(savedStreak) || 4);
       }
-      const savedKey = localStorage.getItem("bayan_gemini_api_key");
-      if (savedKey) {
-        setApiKey(savedKey);
-        setTempKeyInput(savedKey);
-      }
+      // keys pasted by older versions are never used again
+      localStorage.removeItem("bayan_gemini_api_key");
     } catch {
       // ignore storage errors
     } finally {
@@ -367,18 +360,6 @@ export default function BayanPlatformPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const saveApiKey = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleaned = tempKeyInput.trim();
-    setApiKey(cleaned);
-    try {
-      localStorage.setItem("bayan_gemini_api_key", cleaned);
-    } catch {
-      // ignore
-    }
-    setShowApiModal(false);
-  };
-
   const currentTasks = isEnglish ? englishTasks : tasks;
   const pendingToday = currentTasks.filter(
     (t) =>
@@ -388,6 +369,7 @@ export default function BayanPlatformPage() {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <AlthrowBar />
       {/* الشريط التذكيري العلوي بالمهام المستحقة */}
       {pendingToday.length > 0 && (
         <div
@@ -516,18 +498,6 @@ export default function BayanPlatformPage() {
                 <span>تحميل التوثيق الشامل (PDF)</span>
               </a>
 
-              <button
-                type="button"
-                onClick={() => setShowApiModal(true)}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition ${
-                  isEnglish
-                    ? "bg-indigo-500/20 border-indigo-400/40 text-indigo-200 hover:bg-indigo-500/30"
-                    : "bg-emerald-500/20 border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/30"
-                }`}
-              >
-                <KeyRound className="w-3.5 h-3.5" />
-                <span>Gemini 2.5 Flash متصل ✓</span>
-              </button>
             </div>
           </div>
 
@@ -608,7 +578,6 @@ export default function BayanPlatformPage() {
             {/* شريط العبارة اليومية الذهبية + زر عجلة اختيار الموضوع العشوائي */}
             <DailyExpressionAndWheel
               subject={subject}
-              apiKey={apiKey}
               compactBanner={true}
               onOpenFullTab={() => setActiveTab("daily_wheel")}
               onInsertExpressionIntoEditor={(phrase) => {
@@ -688,7 +657,6 @@ export default function BayanPlatformPage() {
                     setTimerSeconds={setTimerSeconds}
                     timerRunning={timerRunning}
                     setTimerRunning={setTimerRunning}
-                    apiKey={apiKey}
                     onScoreRecorded={handleEnglishScoreRecorded}
                   />
                 ) : (
@@ -705,7 +673,6 @@ export default function BayanPlatformPage() {
                     setTimerSeconds={setTimerSeconds}
                     timerRunning={timerRunning}
                     setTimerRunning={setTimerRunning}
-                    apiKey={apiKey}
                     onScoreRecorded={handleArabicScoreRecorded}
                   />
                 )}
@@ -718,7 +685,6 @@ export default function BayanPlatformPage() {
                     currentTopic={isEnglish ? englishTopicTitle : topicTitle}
                     scale={isEnglish ? englishScale : scale}
                     editorText={isEnglish ? englishEditorText : editorText}
-                    apiKey={apiKey}
                     compact={true}
                     onInsertIntoEditor={(snippet) => {
                       if (isEnglish) {
@@ -745,7 +711,6 @@ export default function BayanPlatformPage() {
               currentTopic={isEnglish ? englishTopicTitle : topicTitle}
               scale={isEnglish ? englishScale : scale}
               editorText={isEnglish ? englishEditorText : editorText}
-              apiKey={apiKey}
               compact={false}
               onInsertIntoEditor={(snippet) => {
                 if (isEnglish) {
@@ -801,7 +766,6 @@ export default function BayanPlatformPage() {
         {activeTab === "daily_wheel" && (
           <DailyExpressionAndWheel
             subject={subject}
-            apiKey={apiKey}
             compactBanner={false}
             onInsertExpressionIntoEditor={(phrase) => {
               if (isEnglish) {
@@ -845,58 +809,6 @@ export default function BayanPlatformPage() {
         </div>
       </footer>
 
-      {showApiModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-extrabold text-slate-900 text-base flex items-center gap-2">
-                <KeyRound className="w-5 h-5 text-emerald-600" />
-                <span>إعداد مفتاح الذكاء الاصطناعي (Gemini / OpenRouter)</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowApiModal(false)}
-                className="text-slate-400 hover:text-slate-700 text-sm font-bold"
-              >
-                إغلاق ✕
-              </button>
-            </div>
-
-            <p className="text-xs text-slate-600 leading-relaxed">
-              المنصة متصلة حالياً بـ <strong>Gemini 2.5 Flash</strong> تلقائياً عبر إعدادات الخادم (
-              <code>.env.local</code>). يمكنك أيضاً وضع مفتاح مخصص هنا (
-              <code>AIza...</code> أو <code>sk-or-v1-...</code>) إن رغبت.
-            </p>
-
-            <form onSubmit={saveApiKey} className="space-y-3">
-              <input
-                type="password"
-                value={tempKeyInput}
-                onChange={(e) => setTempKeyInput(e.target.value)}
-                placeholder="اتركه فارغاً لاستخدام المفتاح المدمج في السيرفر..."
-                dir="ltr"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
-              <div className="flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowApiModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
-                >
-                  إلغاء
-                </button>
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>حفظ الإعدادات</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

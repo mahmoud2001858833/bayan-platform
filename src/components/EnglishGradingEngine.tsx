@@ -42,6 +42,7 @@ import { analyzeLiveEnglishText } from "@/lib/englishMinistryAnalyzer";
 import { EvaluationResult } from "@/lib/ministryAnalyzer";
 import ImageGraderModal from "./ImageGraderModal";
 import EvaluationReportView from "./EvaluationReportView";
+import { authFetch } from "@/lib/supabase";
 
 interface EnglishGradingEngineProps {
   scale: EnglishGradingScale;
@@ -56,7 +57,6 @@ interface EnglishGradingEngineProps {
   setTimerSeconds: React.Dispatch<React.SetStateAction<number>>;
   timerRunning: boolean;
   setTimerRunning: React.Dispatch<React.SetStateAction<boolean>>;
-  apiKey: string;
   onScoreRecorded?: (result: EvaluationResult) => void;
 }
 
@@ -141,7 +141,6 @@ export default function EnglishGradingEngine({
   setTimerSeconds,
   timerRunning,
   setTimerRunning,
-  apiKey,
   onScoreRecorded,
 }: EnglishGradingEngineProps) {
   const [inputMode, setInputMode] = useState<"text" | "images">("text");
@@ -333,14 +332,13 @@ Conclusion
     setIsGeneratingToolkit(true);
     setErrorMsg(null);
     try {
-      const res = await fetch("/api/ai-assist", {
+      const res = await authFetch("/api/ai-assist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "generate_topic_vocab_pack",
           topicTitle,
           subject: "english",
-          apiKey,
         }),
       });
       const data = await res.json();
@@ -376,7 +374,7 @@ Conclusion
     setIsTranslatingIdea(true);
     setIdeaTranslationOutput(null);
     try {
-      const res = await fetch("/api/ai-assist", {
+      const res = await authFetch("/api/ai-assist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -384,7 +382,6 @@ Conclusion
           topicTitle,
           ideaInput,
           subject: "english",
-          apiKey,
         }),
       });
       const data = await res.json();
@@ -414,7 +411,7 @@ Conclusion
     setAiLoadingAction(action);
     setErrorMsg(null);
     try {
-      const res = await fetch("/api/ai-assist", {
+      const res = await authFetch("/api/ai-assist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -425,7 +422,6 @@ Conclusion
           scale,
           currentText: editorText,
           subject: "english",
-          apiKey,
         }),
       });
       const data = await res.json();
@@ -490,7 +486,6 @@ Conclusion
           genre,
           subject: "english",
           runId: Date.now(),
-          apiKey,
         }),
       });
       const data: EvaluationResult = await res.json();
@@ -1562,7 +1557,6 @@ Conclusion
             <EvaluationReportView
               result={evalResult}
               subject="english"
-              apiKey={apiKey}
               isFromImages={false}
               onReEvaluate={handleEvaluateText}
               onApplySingleFix={(orig, fixed) =>
@@ -1581,7 +1575,6 @@ Conclusion
           scale={scale}
           genre={genre}
           subject="english"
-          apiKey={apiKey}
           onEvaluationComplete={(res) => {
             if (onScoreRecorded) onScoreRecorded(res);
           }}

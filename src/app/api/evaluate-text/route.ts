@@ -14,10 +14,18 @@ import {
   generateEnglishModelForTopic,
 } from "@/lib/englishMinistryAnalyzer";
 import { callGeminiAI, parseResilientJson } from "@/lib/aiClient";
+import { bearerFrom, PlatformAiError } from "@/lib/platformAi";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  const accessToken = bearerFrom(req);
+  if (!accessToken) {
+    return NextResponse.json(
+      { error: "سجّل الدخول بحساب ذروة العلم لتستخدم بَيَان", code: "auth_required" },
+      { status: 401 }
+    );
+  }
   try {
     const body = await req.json();
     const {
@@ -26,14 +34,12 @@ export async function POST(req: NextRequest) {
       scale = "tawjihi_30",
       genre = "essay",
       subject = "arabic",
-      apiKey: clientApiKey,
     }: {
       text?: string;
       topicTitle?: string;
       scale?: GradingScale;
       genre?: ArtGenre | EnglishArtGenre;
       subject?: "arabic" | "english";
-      apiKey?: string;
     } = body;
 
     if (!text || text.trim().length < 5) {
@@ -196,7 +202,7 @@ ${text}
         jsonMode: true,
         maxTokens: 1250,
         temperature: 0.35,
-        clientApiKey,
+        accessToken,
       });
 
       const parsed = parseResilientJson<Partial<EvaluationResult>>(aiRes.text);
@@ -264,6 +270,9 @@ ${text}
         headers: { "Cache-Control": "no-store, max-age=0" },
       });
     } catch (aiErr) {
+      if (aiErr instanceof PlatformAiError && (aiErr.status === 401 || aiErr.status === 429)) {
+        return NextResponse.json({ error: aiErr.message, code: aiErr.code }, { status: aiErr.status });
+      }
       console.error("AI text grading fallback:", aiErr);
       const localEval = isEnglish
         ? evaluateEnglishSubmissionLocally({
@@ -284,6 +293,9 @@ ${text}
     }
   } catch (error) {
     console.error("Error in /api/evaluate-text:", error);
+    if (error instanceof PlatformAiError) {
+      return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
+    }
     return NextResponse.json(
       { error: "حدث خطأ أثناء تصحيح النص." },
       { status: 500 }

@@ -1,11 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { callGeminiAI } from "@/lib/aiClient";
+import { bearerFrom, PlatformAiError } from "@/lib/platformAi";
 import { AI_PROMPTS } from "@/data/ministryKnowledgeBase";
 import { ENGLISH_AI_PROMPTS } from "@/data/englishMinistryKnowledgeBase";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  const accessToken = bearerFrom(req);
+  if (!accessToken) {
+    return NextResponse.json(
+      { error: "سجّل الدخول بحساب ذروة العلم لتستخدم بَيَان", code: "auth_required" },
+      { status: 401 }
+    );
+  }
   try {
     const body = await req.json();
     const {
@@ -17,7 +25,6 @@ export async function POST(req: NextRequest) {
       currentText = "",
       ideaInput = "",
       subject = "arabic",
-      apiKey: clientApiKey,
     }: {
       action:
         | "generate_intro"
@@ -38,7 +45,6 @@ export async function POST(req: NextRequest) {
       currentText?: string;
       ideaInput?: string;
       subject?: "arabic" | "english";
-      apiKey?: string;
     } = body;
 
     let userPrompt = "";
@@ -160,7 +166,7 @@ Return ONLY the complete English text.`;
         jsonMode: action === "generate_topic_vocab_pack",
         maxTokens: 1500,
         temperature: 0.4,
-        clientApiKey,
+        accessToken,
       });
 
       return NextResponse.json({
@@ -265,7 +271,7 @@ ${currentText || topicTitle}
       userPrompt,
       maxTokens: 1500,
       temperature: 0.45,
-      clientApiKey,
+      accessToken,
     });
 
     return NextResponse.json({
@@ -275,6 +281,9 @@ ${currentText || topicTitle}
     });
   } catch (error: unknown) {
     console.error("Error in /api/ai-assist:", error);
+    if (error instanceof PlatformAiError) {
+      return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
+    }
     return NextResponse.json(
       {
         error:

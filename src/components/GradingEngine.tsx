@@ -34,6 +34,7 @@ import {
 import { analyzeLiveText, EvaluationResult } from "@/lib/ministryAnalyzer";
 import ImageGraderModal from "./ImageGraderModal";
 import EvaluationReportView from "./EvaluationReportView";
+import { authFetch } from "@/lib/supabase";
 
 interface GradingEngineProps {
   scale: GradingScale;
@@ -48,7 +49,6 @@ interface GradingEngineProps {
   setTimerSeconds: React.Dispatch<React.SetStateAction<number>>;
   timerRunning: boolean;
   setTimerRunning: React.Dispatch<React.SetStateAction<boolean>>;
-  apiKey: string;
   onScoreRecorded?: (result: EvaluationResult) => void;
 }
 
@@ -65,7 +65,6 @@ export default function GradingEngine({
   setTimerSeconds,
   timerRunning,
   setTimerRunning,
-  apiKey,
   onScoreRecorded,
 }: GradingEngineProps) {
   const [inputMode, setInputMode] = useState<"text" | "images">("text");
@@ -176,7 +175,7 @@ export default function GradingEngine({
     setIsPolishingIdea(true);
     setPolishedIdeaOutput(null);
     try {
-      const res = await fetch("/api/ai-assist", {
+      const res = await authFetch("/api/ai-assist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -184,7 +183,6 @@ export default function GradingEngine({
           topicTitle,
           ideaInput: rawArabicIdea,
           subject: "arabic",
-          apiKey,
         }),
       });
       const data = await res.json();
@@ -214,7 +212,7 @@ export default function GradingEngine({
     setAiLoadingAction(action);
     setErrorMsg(null);
     try {
-      const res = await fetch("/api/ai-assist", {
+      const res = await authFetch("/api/ai-assist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -224,7 +222,6 @@ export default function GradingEngine({
           scale,
           currentText: editorText,
           subject: "arabic",
-          apiKey,
         }),
       });
       const data = await res.json();
@@ -288,7 +285,6 @@ export default function GradingEngine({
           genre,
           subject: "arabic",
           runId: Date.now(),
-          apiKey,
         }),
       });
       const data: EvaluationResult = await res.json();
@@ -1039,7 +1035,6 @@ export default function GradingEngine({
             <EvaluationReportView
               result={evalResult}
               subject="arabic"
-              apiKey={apiKey}
               isFromImages={false}
               onReEvaluate={handleEvaluateText}
               onApplySingleFix={(orig, fixed) =>
@@ -1057,7 +1052,6 @@ export default function GradingEngine({
           topicTitle={topicTitle}
           scale={scale}
           genre={genre}
-          apiKey={apiKey}
           onEvaluationComplete={(res) => {
             if (onScoreRecorded) onScoreRecorded(res);
           }}

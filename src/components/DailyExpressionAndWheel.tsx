@@ -19,6 +19,7 @@ import {
   ENGLISH_35_MINISTRY_TOPICS,
   EnglishArtGenre,
 } from "@/data/englishMinistryKnowledgeBase";
+import { authFetch } from "@/lib/supabase";
 
 export interface DailyExpressionItem {
   id: number;
@@ -208,7 +209,6 @@ const WHEEL_COLORS = [
 
 interface DailyExpressionAndWheelProps {
   subject: "arabic" | "english";
-  apiKey?: string;
   compactBanner?: boolean;
   onInsertExpressionIntoEditor: (phrase: string) => void;
   onSelectRandomTopic: (topicTitle: string, genre?: EnglishArtGenre) => void;
@@ -217,7 +217,6 @@ interface DailyExpressionAndWheelProps {
 
 export default function DailyExpressionAndWheel({
   subject,
-  apiKey = "",
   compactBanner = false,
   onInsertExpressionIntoEditor,
   onSelectRandomTopic,
@@ -280,13 +279,12 @@ export default function DailyExpressionAndWheel({
   "exampleInContext": "جملة تامة توظف العبارة في سياق تعبيري"
 }`;
 
-      const res = await fetch("/api/chat", {
+      const res = await authFetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           messages: [{ role: "user", content: prompt }],
           subject,
-          apiKey,
         }),
       });
       const data = await res.json();
