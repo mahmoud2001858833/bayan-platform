@@ -1,5 +1,5 @@
 "use client";
-// The main ذروة العلم Supabase project: same accounts as althrow.com (one login, see althrowAuth.ts).
+// The main ذروة العلم Supabase project: same accounts as afaqalilm.com (one login, see althrowAuth.ts).
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { althrowCookieStorage } from "./althrowAuth";
 
@@ -11,7 +11,7 @@ export const SUPABASE_ANON_KEY =
 
 let client: SupabaseClient | null = null;
 
-/** Browser-only client (the session lives in the shared .althrow.com cookie). */
+/** Browser-only client (the session lives in the shared .afaqalilm.com cookie). */
 export function getSupabase(): SupabaseClient {
   if (!client) {
     client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {

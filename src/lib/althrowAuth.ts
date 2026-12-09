@@ -1,14 +1,14 @@
 /**
- * One login across althrow.com and its platforms (future / mudam / khuta / bayan .althrow.com).
+ * One login across afaqalilm.com and its platforms (future / mudam / khuta / bayan .afaqalilm.com).
  *
  * This file is copied as-is into each platform's repo (keep it dependency-free); the copy in the
  * main repo (src/integrations/supabase/althrowAuth.ts) is the reference version.
  *
- * - althrowCookieStorage(): auth storage for supabase-js. On *.althrow.com the session lives in a
- *   cookie on .althrow.com (split into chunks, a session is larger than one cookie), so signing in
+ * - althrowCookieStorage(): auth storage for supabase-js. On *.afaqalilm.com the session lives in a
+ *   cookie on .afaqalilm.com (split into chunks, a session is larger than one cookie), so signing in
  *   on any of the sites signs you in on all of them, and signing out signs you out of all of them.
  *   Anywhere else (localhost, Vercel previews) it is plain localStorage.
- * - signInViaAlthrow(): sends the visitor to althrow.com/sso, which signs them in (if needed) and
+ * - signInViaAlthrow(): sends the visitor to www.afaqalilm.com/sso, which signs them in (if needed) and
  *   returns them with a one-time token; consumeSsoToken() turns that token into a session. That
  *   round trip is what makes previews and localhost work, where the cookie cannot be shared.
  */
@@ -19,14 +19,14 @@ type Storage = {
   removeItem: (key: string) => void;
 };
 
-export const ALTHROW_MAIN_SITE = 'https://althrow.com';
-const COOKIE_DOMAIN = '.althrow.com';
+export const ALTHROW_MAIN_SITE = 'https://www.afaqalilm.com';
+const COOKIE_DOMAIN = '.afaqalilm.com';
 const CHUNK = 3000; // encoded chars per cookie: stays under the 4 KB per-cookie limit with attributes
 const MAX_CHUNKS = 8;
 const MAX_AGE = 400 * 24 * 60 * 60; // browsers cap cookies at 400 days
 
 export function isAlthrowHost(host = typeof location !== 'undefined' ? location.hostname : ''): boolean {
-  return host === 'althrow.com' || host.endsWith('.althrow.com');
+  return host === 'afaqalilm.com' || host.endsWith('.afaqalilm.com');
 }
 
 function readCookie(name: string): string | null {
@@ -105,7 +105,7 @@ export function althrowCookieStorage(): Storage | undefined {
   };
 }
 
-/** Go sign in on althrow.com and come back here (or to `returnTo`) already signed in. */
+/** Go sign in on afaqalilm.com and come back here (or to `returnTo`) already signed in. */
 export function signInViaAlthrow(returnTo?: string) {
   const to = returnTo ?? (window.location.href.split('#')[0] || window.location.href);
   window.location.assign(`${ALTHROW_MAIN_SITE}/sso?to=${encodeURIComponent(to)}`);
@@ -117,7 +117,7 @@ type AuthClient = {
   };
 };
 
-/** Call once at startup: if the URL carries #sso_token=… from althrow.com/sso, sign in with it.
+/** Call once at startup: if the URL carries #sso_token=… from www.afaqalilm.com/sso, sign in with it.
  * Returns true when a session was created. The token is removed from the address bar either way. */
 export async function consumeSsoToken(supabase: AuthClient): Promise<boolean> {
   if (typeof window === 'undefined') return false;

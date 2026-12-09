@@ -1,6 +1,6 @@
 "use client";
 // «جزء من ذروة العلم»: a thin strip on top of the platform with the shared account: who is signed
-// in, sign in through althrow.com (one account for all the platforms), and a way back.
+// in, sign in through afaqalilm.com (one account for all the platforms), and a way back.
 import React, { useEffect, useState } from "react";
 import { ALTHROW_MAIN_SITE, consumeSsoToken, signInViaAlthrow } from "@/lib/althrowAuth";
 import { getSupabase } from "@/lib/supabase";
