@@ -14,10 +14,18 @@ import {
   generateEnglishModelForTopic,
 } from "@/lib/englishMinistryAnalyzer";
 import { callGeminiAI, parseResilientJson } from "@/lib/aiClient";
+import { bearerFrom, PlatformAiError } from "@/lib/platformAi";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  const accessToken = bearerFrom(req);
+  if (!accessToken) {
+    return NextResponse.json(
+      { error: "سجّل الدخول بحساب ذروة العلم لتستخدم بَيَان", code: "auth_required" },
+      { status: 401 }
+    );
+  }
   try {
     const body = await req.json();
     const {
@@ -27,7 +35,6 @@ export async function POST(req: NextRequest) {
       scale = "tawjihi_30",
       genre = "essay",
       subject = "arabic",
-      apiKey: clientApiKey,
     }: {
       image1?: string;
       image2?: string;
@@ -35,7 +42,6 @@ export async function POST(req: NextRequest) {
       scale?: GradingScale;
       genre?: ArtGenre | EnglishArtGenre;
       subject?: "arabic" | "english";
-      apiKey?: string;
     } = body;
 
     if (!image1) {
@@ -201,7 +207,7 @@ export async function POST(req: NextRequest) {
         jsonMode: true,
         maxTokens: 1300,
         temperature: 0.3,
-        clientApiKey,
+        accessToken,
       });
 
       const parsed = parseResilientJson<Partial<EvaluationResult>>(aiRes.text);
@@ -260,47 +266,22 @@ export async function POST(req: NextRequest) {
         headers: { "Cache-Control": "no-store, max-age=0" },
       });
     } catch (aiErr) {
-      console.error(
-        "Vision AI error, falling back to local OCR analyzer:",
-        aiErr
-      );
+      if (aiErr instanceof PlatformAiError && (aiErr.status === 401 || aiErr.status === 429)) {
+        return NextResponse.json({ error: aiErr.message, code: aiErr.code }, { status: aiErr.status });
+      }
+      console.error("Vision AI error:", aiErr);
     }
 
-    if (isEnglish) {
-      const simulatedEnglishOCR = `${topicTitle}
-
-    Nowadays, ${topicTitle} is very important in our life becuase i think it affects peoples and society in many ways.
-
-    First of all, there are many good things about this topic. Furthermore it helps students and young people to develop thier skills and build a better future in Jordan.
-
-    In conclusion, we don't have to ignore this issue and the governement should work with families to achieve success.`;
-
-      const localEval = evaluateEnglishSubmissionLocally({
-        text: simulatedEnglishOCR,
-        topicTitle,
-        scale: scale as EnglishGradingScale,
-        genre: genre as EnglishArtGenre,
-      });
-      return NextResponse.json(localEval);
-    }
-
-    const simulatedHandwrittenOCR = `${topicTitle}
-
-  ان هذا الموضوع من المواضيع المهمه في الحياه، حيث يؤثر علي الفرد والمجتمع بشكل كبير؛ لأن الإهتمام به يقود الى النجاح والتقدم. فكيف يمكننا تعزيز هذا الأمر في حياتنا؟
-
-  إذا نظرنا إلى واقعنا نجد أن ${topicTitle} يمثل شريان الحياة ودرع المجتمع الحصين.
-
-  ومن الجدير بالذكر أن المسؤوليه تقع على عاتق الفرد والاسره والمدرسه لبناء جيل واعي ومتماسك.`;
-
-    const localEval = evaluateSubmissionLocally({
-      text: simulatedHandwrittenOCR,
-      topicTitle,
-      scale,
-      genre: genre as ArtGenre,
-    });
-    return NextResponse.json(localEval);
+    // No invented text: if the AI could not read the photos, say so instead of grading a made-up essay.
+    return NextResponse.json(
+      { error: "ما قدرنا نقرأ الصور هلأ. جرّب مرة ثانية بعد شوي، أو انسخ النص واستعمل التصحيح النصي." },
+      { status: 503 }
+    );
   } catch (error) {
     console.error("Error in /api/evaluate-images:", error);
+    if (error instanceof PlatformAiError) {
+      return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
+    }
     return NextResponse.json(
       { error: "حدث خطأ أثناء تحليل الصور المرفوعة." },
       { status: 500 }

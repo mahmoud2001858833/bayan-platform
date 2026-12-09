@@ -28,11 +28,11 @@ import {
   Wand2,
 } from "lucide-react";
 import { EvaluationResult } from "@/lib/ministryAnalyzer";
+import { authFetch } from "@/lib/supabase";
 
 interface EvaluationReportViewProps {
   result: EvaluationResult;
   subject?: "arabic" | "english";
-  apiKey?: string;
   isFromImages?: boolean;
   onApplyModelToEditor?: (modelText: string) => void;
   onApplySingleFix?: (orig: string, fixed: string) => void;
@@ -48,7 +48,6 @@ interface ExaminerChatMessage {
 export default function EvaluationReportView({
   result,
   subject = "arabic",
-  apiKey = "",
   isFromImages = false,
   onApplyModelToEditor,
   onApplySingleFix,
@@ -160,7 +159,7 @@ export default function EvaluationReportView({
     setIsChatLoading(true);
 
     try {
-      const res = await fetch("/api/chat", {
+      const res = await authFetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -173,7 +172,6 @@ export default function EvaluationReportView({
           editorText: result.extractedText,
           subject,
           evaluationContext: result,
-          apiKey,
         }),
       });
 

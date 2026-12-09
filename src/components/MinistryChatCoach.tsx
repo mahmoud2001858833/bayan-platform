@@ -17,6 +17,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { GradingScale } from "@/data/ministryKnowledgeBase";
+import { authFetch } from "@/lib/supabase";
 
 interface ChatMessage {
   id: string;
@@ -30,7 +31,6 @@ interface MinistryChatCoachProps {
   scale: GradingScale;
   editorText?: string;
   subject?: "arabic" | "english";
-  apiKey: string;
   onInsertIntoEditor?: (text: string) => void;
   compact?: boolean;
 }
@@ -40,7 +40,6 @@ export default function MinistryChatCoach({
   scale,
   editorText = "",
   subject = "arabic",
-  apiKey,
   onInsertIntoEditor,
   compact = false,
 }: MinistryChatCoachProps) {
@@ -100,7 +99,7 @@ export default function MinistryChatCoach({
     setIsLoading(true);
 
     try {
-      const res = await fetch("/api/chat", {
+      const res = await authFetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -114,7 +113,6 @@ export default function MinistryChatCoach({
           scale,
           editorText,
           subject,
-          apiKey,
         }),
       });
       const data = await res.json();
