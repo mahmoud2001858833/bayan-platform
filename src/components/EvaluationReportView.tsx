@@ -296,7 +296,9 @@ export default function EvaluationReportView({
               {result.topicTitle}
             </h3>
             <p className="text-white/90 text-xs">
-              تقييم مرن ومنصف يرتكز على ترابط الموضوع والتعبير وجودة الصياغة وسلامة اللغة دون قوالب إجبارية
+              {result.evaluatedBy === "gemini-ai"
+                ? "صحّحه ذكاء آفاق العلم، وضبط مدقق القواعد علامة اللغة والعقوبات الوزارية."
+                : "الذكاء الاصطناعي غير متاح الآن، فصحّحه محرك القواعد المحلي (تقدير تقريبي للأفكار والأسلوب)."}
             </p>
           </div>
 
@@ -674,6 +676,20 @@ export default function EvaluationReportView({
                         <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
                           {err.errorType}
                         </span>
+                        {err.source && (
+                          <span
+                            className={`mt-1 block w-fit px-2 py-0.5 rounded-md text-[10px] font-extrabold ${
+                              err.source === "rule"
+                                ? err.certain
+                                  ? "bg-rose-50 text-rose-700 border border-rose-200"
+                                  : "bg-slate-100 text-slate-600 border border-slate-200"
+                                : "bg-violet-50 text-violet-700 border border-violet-200"
+                            }`}
+                            title={err.source === "rule" ? "من مدقق القواعد (حتمي)" : "ملاحظة من الذكاء الاصطناعي تحققنا أنها موجودة في نصك"}
+                          >
+                            {err.source === "rule" ? (err.certain ? "قاعدة • مؤكد" : "قاعدة • تحقّق") : "اقتراح المصحح"}
+                          </span>
+                        )}
                       </td>
                       <td className="p-3 text-slate-600 text-xs leading-relaxed">
                         {err.reason}
@@ -686,6 +702,9 @@ export default function EvaluationReportView({
                       </td>
                       {onApplySingleFix && (
                         <td className="p-3">
+                          {err.eloquentCorrection.includes(" / ") ? (
+                            <span className="text-[11px] text-slate-500">اختر الصورة المناسبة للمعنى</span>
+                          ) : (
                           <button
                             type="button"
                             disabled={Boolean(appliedFixes[i])}
@@ -707,6 +726,7 @@ export default function EvaluationReportView({
                           >
                             {appliedFixes[i] ? "✓ تم التطبيق" : "طبّق في المحرر"}
                           </button>
+                          )}
                         </td>
                       )}
                     </tr>

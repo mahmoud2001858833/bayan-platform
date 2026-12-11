@@ -23,7 +23,7 @@ export async function callPlatformAI(opts: {
   maxTokens?: number;
   temperature?: number;
 }): Promise<{ text: string; provider: string; model: string }> {
-  if (!opts.accessToken) throw new PlatformAiError("سجّل الدخول بحساب ذروة العلم لتستخدم بَيَان", 401, "auth_required");
+  if (!opts.accessToken) throw new PlatformAiError("سجّل الدخول بحساب آفاق العلم لتستخدم بَيَان", 401, "auth_required");
   const res = await fetch(`${SUPABASE_URL}/functions/v1/platform-ai`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${opts.accessToken}` },

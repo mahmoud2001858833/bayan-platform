@@ -15,6 +15,7 @@ import {
 } from "@/lib/englishMinistryAnalyzer";
 import { callGeminiAI, parseResilientJson } from "@/lib/aiClient";
 import { bearerFrom, PlatformAiError } from "@/lib/platformAi";
+import { finalizeEvaluation, findingsForPrompt, type AiChecks } from "@/lib/gradingGuard";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,7 @@ export async function POST(req: NextRequest) {
   const accessToken = bearerFrom(req);
   if (!accessToken) {
     return NextResponse.json(
-      { error: "سجّل الدخول بحساب ذروة العلم لتستخدم بَيَان", code: "auth_required" },
+      { error: "سجّل الدخول بحساب آفاق العلم لتستخدم بَيَان", code: "auth_required" },
       { status: 401 }
     );
   }
@@ -55,6 +56,13 @@ export async function POST(req: NextRequest) {
     const maxStyles = scale === "grade11_15" ? (isEnglish ? 5 : 6) : 10;
     const maxLang = scale === "grade11_15" ? (isEnglish ? 4 : 3) : 10;
 
+    const rulesSummary = findingsForPrompt(text, isEnglish ? "english" : "arabic");
+    const localEval = (): EvaluationResult =>
+      isEnglish
+        ? evaluateEnglishSubmissionLocally({ text, topicTitle, scale: scale as EnglishGradingScale, genre: genre as EnglishArtGenre })
+        : evaluateSubmissionLocally({ text, topicTitle, scale, genre: genre as ArtGenre });
+    const lang = isEnglish ? ("english" as const) : ("arabic" as const);
+
     try {
       const systemInstruction = isEnglish
         ? `أنت مصحح خبير ومنصف للكتابة الإنجليزية (English Writing Examiner) وفق معايير وزارة التربية والتعليم الأردنية (High Note & Tawjihi Action Pack).
@@ -69,7 +77,7 @@ export async function POST(req: NextRequest) {
 3. داخل قيم JSON لا تستخدم علامة التنصيص المزدوجة " بل استخدم الأقواس « ».`;
 
       const prompt = isEnglish
-        ? `أعد تصحيح وتقييم موضوع التعبير الإنجليزي التالي من جديد بدقة وإنصاف (تقييم رقم ${Date.now()}):
+        ? `أعد تصحيح وتقييم موضوع التعبير الإنجليزي التالي بدقة وإنصاف:
 عنوان الموضوع المطلوب (Topic): «${topicTitle}»
 السلم: من ${maxTotal} علامة (الأفكار والترابط: ${maxIdeas}، التنظيم والأسلوب: ${maxStyles}، اللغة والقواعد: ${maxLang})
 الفن الكتابي: ${genre}
@@ -79,8 +87,19 @@ export async function POST(req: NextRequest) {
 ${text}
 """
 
+أخطاء مؤكدة وجدها مدقق القواعد الآلي (احسبها في علامة اللغة، ولا تكررها في diagnosticErrors):
+${rulesSummary}
+
+قواعد الإخراج:
+- في diagnosticErrors اذكر فقط أخطاء إضافية تقتبسها حرفياً من نص الطالب كما كُتبت (originalWord منسوخة من النص بلا تعديل)، وإلا فلا تذكرها.
+- لا تخترع أخطاء، ولا تعدّ الأسلوب الشخصي خطأً.
+- topicCheck: offTopic = true فقط إذا كان النص يتحدث عن موضوع آخر تماماً، مع دليل مقتبس.
+- genreCheck: matches = false فقط إذا كُتب النص بشكل فني مختلف عن «${genre}» بوضوح (مثلاً قصة بدل مقالة)، مع دليل.
+
 أرجع JSON صالحاً فقط يطابق الهيكل التالي:
 {
+  "topicCheck": { "offTopic": boolean, "evidence": "string" },
+  "genreCheck": { "matches": boolean, "writtenAs": "string", "evidence": "string" },
   "totalEarned": number,
   "cefrLevel": "A2 | B1 | B2 | C1",
   "ideasScore": { "earned": number, "max": ${maxIdeas} },
@@ -132,7 +151,7 @@ ${text}
   "strengths": ["نقطة قوة 1", "نقطة قوة 2"],
   "improvementTips": ["نصيحة تطوير 1", "نصيحة تطوير 2"]
 }`
-        : `أعد تصحيح وتقييم موضوع التعبير العربي التالي من جديد بدقة وإنصاف ومرونة (تقييم رقم ${Date.now()}):
+        : `أعد تصحيح وتقييم موضوع التعبير العربي التالي بدقة وإنصاف ومرونة:
 عنوان الموضوع المطلوب: «${topicTitle}»
 السلم: من ${maxTotal} علامة (الأفكار والترابط: ${maxIdeas}، الأسلوب والبناء: ${maxStyles}، اللغة والإملاء: ${maxLang})
 الفن التعبيري: ${genre}
@@ -143,8 +162,20 @@ ${text}
 """
 
 تذكير مهم: لا تجعل الشواهد أو استراتيجية فراس مجدي أو ربط الخاتمة بالوطن إجبارية! قيّم النص حسب قوة أفكاره وترابطها مع العنوان وجمال أسلوبه وسلامة لغته.
+
+أخطاء مؤكدة وجدها مدقق القواعد الآلي (احسبها في علامة اللغة، ولا تكررها في diagnosticErrors):
+${rulesSummary}
+
+قواعد الإخراج:
+- في diagnosticErrors اذكر فقط أخطاء إضافية تقتبسها حرفياً من نص الطالب كما كُتبت (originalWord منسوخة من النص بلا تعديل)، وإلا فلا تذكرها. التصويب يتبع قواعد الإملاء والنحو المعتمدة، ولا تصوّب صواباً.
+- لا تخترع أخطاء، ولا تعدّ الأسلوب الشخصي خطأً.
+- topicCheck: offTopic = true فقط إذا كان النص يتحدث عن موضوع آخر تماماً، مع دليل مقتبس.
+- genreCheck: matches = false فقط إذا كُتب النص بشكل فني مختلف عن «${genre}» بوضوح (مثلاً قصة بدل مقالة)، مع دليل.
+
 أرجع JSON صالحاً فقط يطابق الهيكل التالي:
 {
+  "topicCheck": { "offTopic": boolean, "evidence": "string" },
+  "genreCheck": { "matches": boolean, "writtenAs": "string", "evidence": "string" },
   "totalEarned": number,
   "masteryBand": "وصف موجز للمستوى الأدبي واللغوي للطالب",
   "ideasScore": { "earned": number, "max": ${maxIdeas} },
@@ -200,71 +231,19 @@ ${text}
         systemInstruction,
         userPrompt: prompt,
         jsonMode: true,
-        maxTokens: 1250,
-        temperature: 0.35,
+        maxTokens: 3000,
+        temperature: 0.2,
         accessToken,
       });
 
-      const parsed = parseResilientJson<Partial<EvaluationResult>>(aiRes.text);
-      const localFallback = isEnglish
-        ? evaluateEnglishSubmissionLocally({
-            text,
-            topicTitle,
-            scale: scale as EnglishGradingScale,
-            genre: genre as EnglishArtGenre,
-          })
-        : evaluateSubmissionLocally({
-            text,
-            topicTitle,
-            scale,
-            genre: genre as ArtGenre,
-          });
-
-      const result: EvaluationResult = {
-        scale,
-        genre: localFallback.genre,
-        topicTitle,
-        extractedText: text,
-        totalEarned: Number(parsed.totalEarned ?? localFallback.totalEarned),
-        totalMax: maxTotal,
-        ideasScore: parsed.ideasScore || localFallback.ideasScore,
-        stylesScore: parsed.stylesScore || localFallback.stylesScore,
-        languageScore: parsed.languageScore || localFallback.languageScore,
-        coherenceAnalysis:
-          parsed.coherenceAnalysis || localFallback.coherenceAnalysis,
-        cefrLevel: parsed.cefrLevel || localFallback.cefrLevel,
-        masteryBand: parsed.masteryBand || localFallback.masteryBand,
-        vocabularyUpgrades:
-          parsed.vocabularyUpgrades && parsed.vocabularyUpgrades.length > 0
-            ? parsed.vocabularyUpgrades
-            : localFallback.vocabularyUpgrades,
-        paragraphByParagraph:
-          parsed.paragraphByParagraph && parsed.paragraphByParagraph.length > 0
-            ? parsed.paragraphByParagraph
-            : localFallback.paragraphByParagraph,
-        penaltiesApplied: parsed.penaltiesApplied || [],
-        visualInspection:
-          parsed.visualInspection || localFallback.visualInspection,
-        criteriaBreakdown:
-          parsed.criteriaBreakdown && parsed.criteriaBreakdown.length > 0
-            ? parsed.criteriaBreakdown
-            : localFallback.criteriaBreakdown,
-        diagnosticErrors:
-          parsed.diagnosticErrors || localFallback.diagnosticErrors,
-        strengths: parsed.strengths || localFallback.strengths,
-        improvementTips:
-          parsed.improvementTips || localFallback.improvementTips,
-        modelFullMarkVersion:
-          parsed.modelFullMarkVersion ||
-          (isEnglish
-            ? generateEnglishModelForTopic(
-                topicTitle,
-                genre as EnglishArtGenre
-              )
-            : generateModelEssayForTopic(topicTitle, genre as ArtGenre)),
-        evaluatedBy: "gemini-ai",
-        evaluatedAt: new Date().toLocaleTimeString("ar-JO"),
-      };
+      const parsed = parseResilientJson<Partial<EvaluationResult> & AiChecks>(aiRes.text);
+      const local = localEval();
+      const result = finalizeEvaluation({ text, topicTitle, scale, lang, parsed, local, fromAi: true });
+      if (!result.modelFullMarkVersion) {
+        result.modelFullMarkVersion = isEnglish
+          ? generateEnglishModelForTopic(topicTitle, genre as EnglishArtGenre)
+          : generateModelEssayForTopic(topicTitle, genre as ArtGenre);
+      }
 
       return NextResponse.json(result, {
         headers: { "Cache-Control": "no-store, max-age=0" },
@@ -274,20 +253,9 @@ ${text}
         return NextResponse.json({ error: aiErr.message, code: aiErr.code }, { status: aiErr.status });
       }
       console.error("AI text grading fallback:", aiErr);
-      const localEval = isEnglish
-        ? evaluateEnglishSubmissionLocally({
-            text,
-            topicTitle,
-            scale: scale as EnglishGradingScale,
-            genre: genre as EnglishArtGenre,
-          })
-        : evaluateSubmissionLocally({
-            text,
-            topicTitle,
-            scale,
-            genre: genre as ArtGenre,
-          });
-      return NextResponse.json(localEval, {
+      const local = localEval();
+      const result = finalizeEvaluation({ text, topicTitle, scale, lang, parsed: {}, local, fromAi: false });
+      return NextResponse.json(result, {
         headers: { "Cache-Control": "no-store, max-age=0" },
       });
     }

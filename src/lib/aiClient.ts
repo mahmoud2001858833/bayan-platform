@@ -87,7 +87,7 @@ function toDataUrl(img: string): string {
 
 /**
  * All AI goes through the main platform's `platform-ai` function (Gemini with fallbacks), paid with
- * ذروة العلم's keys on its server: no key in this project, none in the browser.
+ * آفاق العلم's keys on its server: no key in this project, none in the browser.
  */
 export async function callGeminiAI(options: {
   systemInstruction?: string;

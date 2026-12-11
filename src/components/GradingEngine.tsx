@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import DictationButton from "@/components/DictationButton";
+import RulesCheckPanel from "@/components/RulesCheckPanel";
 import {
   Clock,
   Play,
@@ -137,6 +139,7 @@ export default function GradingEngine({
   );
 
   const liveStats = analyzeLiveText(editorText, topicTitle, genre);
+  const editorRef = useRef<HTMLTextAreaElement>(null);
 
   const insertSnippet = (snippet: string) => {
     setEditorText((prev) => {
@@ -156,17 +159,6 @@ export default function GradingEngine({
 
   const applySingleQuickFix = (orig: string, replacement: string) => {
     setEditorText((prev) => prev.replace(orig, replacement));
-  };
-
-  const applyAllQuickFixes = () => {
-    if (!liveStats.liveQuickFixes) return;
-    setEditorText((prev) => {
-      let updated = prev;
-      for (const qf of liveStats.liveQuickFixes || []) {
-        updated = updated.replace(qf.matchText, qf.replacement);
-      }
-      return updated;
-    });
   };
 
   const handlePolishIdea = async (e: React.FormEvent) => {
@@ -821,6 +813,8 @@ export default function GradingEngine({
                   <span>فقرة جديدة + بادئة</span>
                 </button>
 
+                <DictationButton lang="arabic" value={editorText} onChange={setEditorText} textareaRef={editorRef} />
+
                 <span className="text-[11px] font-bold text-slate-500">
                   ترقيم:
                 </span>
@@ -906,6 +900,7 @@ export default function GradingEngine({
                   />
                 )}
                 <textarea
+                  ref={editorRef}
                   value={editorText}
                   onChange={(e) => setEditorText(e.target.value)}
                   rows={14}
@@ -928,50 +923,8 @@ export default function GradingEngine({
               </div>
             </div>
 
-            {/* رادار الهمزات والألفاظ العامية اللحظي */}
-            {liveStats.liveQuickFixes &&
-              liveStats.liveQuickFixes.length > 0 && (
-                <div className="mx-4 mb-4 p-3.5 rounded-xl bg-amber-50/90 border border-amber-200 space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-extrabold text-amber-950 flex items-center gap-1.5">
-                      <Feather className="w-4 h-4 text-amber-700" />
-                      <span>
-                        رادار الهمزات والفصاحة اللحظي ({liveStats.liveQuickFixes.length} تحسينات فورية):
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={applyAllQuickFixes}
-                      className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition"
-                    >
-                      ✨ تصويب الكل بضغطة واحدة
-                    </button>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {liveStats.liveQuickFixes.map((qf, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        onClick={() =>
-                          applySingleQuickFix(qf.matchText, qf.replacement)
-                        }
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-amber-200 hover:border-emerald-400 text-xs transition"
-                      >
-                        <span className="line-through text-rose-600 font-bold">
-                          {qf.matchText}
-                        </span>
-                        <span className="text-slate-400">←</span>
-                        <span className="text-emerald-700 font-extrabold">
-                          {qf.replacement}
-                        </span>
-                        <span className="text-[10px] text-slate-500">
-                          ({qf.reason})
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
+            {/* تدقيق القواعد اللحظي (حتمي، بلا ذكاء اصطناعي) */}
+            <RulesCheckPanel text={editorText} onChange={setEditorText} lang="arabic" />
 
             {errorMsg && (
               <div className="mx-4 mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">

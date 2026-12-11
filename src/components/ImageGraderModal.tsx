@@ -274,7 +274,7 @@ export default function ImageGraderModal({
             <span>
               {subject === "english"
                 ? "English Handwriting Vision OCR (Page 1 & Page 2)"
-                : "الفحص البصري المزدوج لخط اليد (Gemini Vision OCR)"}
+                : "الفحص البصري المزدوج لخط اليد (قراءة خط اليد بالذكاء الاصطناعي)"}
             </span>
           </div>
           <h3 className="text-lg font-bold">
@@ -284,7 +284,7 @@ export default function ImageGraderModal({
           </h3>
           <p className="text-xs text-slate-300 leading-relaxed max-w-2xl">
             {subject === "english"
-              ? "ارفع صورتي دفتر الإجابة لمبحث اللغة الإنجليزية ليقوم Gemini Vision بقراءة خط اليد وفحص العنوان (Capitalization)، المسافة البادئة (Indentation)، تقسيم الـ 4 فقرات، أدوات الربط، والقواعد والإملاء."
+              ? "ارفع صورتي دفتر الإجابة لمبحث اللغة الإنجليزية ليقرأ الذكاء الاصطناعي خط اليد وفحص العنوان (Capitalization)، المسافة البادئة (Indentation)، تقسيم الـ 4 فقرات، أدوات الربط، والقواعد والإملاء."
               : "ارفع صورة الصفحة الأولى من دفتر الإجابة وصورة الصفحة الثانية (تكملة الموضوع)، ليقوم المصحح الوزاري باستخراج النص وفحص العنوان، المسافة البادئة، تقسيم الفقرات، نظافة الورقة من التشطيب، وعدد الأسطر (≥ 18 سطراً)."}
           </p>
         </div>

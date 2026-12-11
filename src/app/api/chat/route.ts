@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { ARABIC_RULES_BRIEF } from "@/lib/writingRules";
 import {
   AI_PROMPTS,
   ARTISTIC_IMAGERY_FORMULAS,
@@ -28,7 +29,7 @@ export async function POST(req: NextRequest) {
   const accessToken = bearerFrom(req);
   if (!accessToken) {
     return NextResponse.json(
-      { error: "سجّل الدخول بحساب ذروة العلم لتستخدم بَيَان", code: "auth_required" },
+      { error: "سجّل الدخول بحساب آفاق العلم لتستخدم بَيَان", code: "auth_required" },
       { status: 401 }
     );
   }
@@ -134,6 +135,8 @@ ${
 }
 
 ملاحظة مهمة: لا تفرض على الطالب قوالب جامدة أو شواهد إجبارية أو استراتيجية فراس مجدي بشكل إجباري، بل ساعده على تقوية ترابط أفكاره مع عنوان الموضوع وجمال أسلوبه وسلامة لغته بمرونة.
+${ARABIC_RULES_BRIEF}
+- إذا عرضت خطأً للطالب فاكتب الصورة الخاطئة ثم الصواب بوضوح: «الخطأ ← الصواب»، واذكر القاعدة باسمها.
 أجب الطالب بلغة عربية فصيحة مشجعة ومنظمة بالنقاط والعناوين.`;
     }
 

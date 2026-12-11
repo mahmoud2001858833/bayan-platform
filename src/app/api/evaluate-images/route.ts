@@ -14,6 +14,7 @@ import {
   generateEnglishModelForTopic,
 } from "@/lib/englishMinistryAnalyzer";
 import { callGeminiAI, parseResilientJson } from "@/lib/aiClient";
+import { finalizeEvaluation } from "@/lib/gradingGuard";
 import { bearerFrom, PlatformAiError } from "@/lib/platformAi";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ export async function POST(req: NextRequest) {
   const accessToken = bearerFrom(req);
   if (!accessToken) {
     return NextResponse.json(
-      { error: "سجّل الدخول بحساب ذروة العلم لتستخدم بَيَان", code: "auth_required" },
+      { error: "سجّل الدخول بحساب آفاق العلم لتستخدم بَيَان", code: "auth_required" },
       { status: 401 }
     );
   }
@@ -205,8 +206,8 @@ export async function POST(req: NextRequest) {
         userPrompt: prompt,
         images: imagesList,
         jsonMode: true,
-        maxTokens: 1300,
-        temperature: 0.3,
+        maxTokens: 3500,
+        temperature: 0.2,
         accessToken,
       });
 
@@ -226,41 +227,16 @@ export async function POST(req: NextRequest) {
             genre: genre as ArtGenre,
           });
 
-      const result: EvaluationResult = {
-        scale,
-        genre: localFallback.genre,
-        topicTitle,
-        extractedText: extractedText || localFallback.extractedText,
-        totalEarned: Number(parsed.totalEarned ?? localFallback.totalEarned),
-        totalMax: maxTotal,
-        ideasScore: parsed.ideasScore || localFallback.ideasScore,
-        stylesScore: parsed.stylesScore || localFallback.stylesScore,
-        languageScore: parsed.languageScore || localFallback.languageScore,
-        coherenceAnalysis:
-          parsed.coherenceAnalysis || localFallback.coherenceAnalysis,
-        penaltiesApplied: parsed.penaltiesApplied || [],
-        visualInspection:
-          parsed.visualInspection || localFallback.visualInspection,
-        criteriaBreakdown:
-          parsed.criteriaBreakdown && parsed.criteriaBreakdown.length > 0
-            ? parsed.criteriaBreakdown
-            : localFallback.criteriaBreakdown,
-        diagnosticErrors:
-          parsed.diagnosticErrors || localFallback.diagnosticErrors,
-        strengths: parsed.strengths || localFallback.strengths,
-        improvementTips:
-          parsed.improvementTips || localFallback.improvementTips,
-        modelFullMarkVersion:
-          parsed.modelFullMarkVersion ||
-          (isEnglish
-            ? generateEnglishModelForTopic(
-                topicTitle,
-                genre as EnglishArtGenre
-              )
-            : generateModelEssayForTopic(topicTitle, genre as ArtGenre)),
-        evaluatedBy: "gemini-ai",
-        evaluatedAt: new Date().toLocaleTimeString("ar-JO"),
-      };
+      if (!extractedText.trim()) throw new Error("empty OCR");
+      const result = finalizeEvaluation({
+        text: extractedText, topicTitle, scale, lang: isEnglish ? "english" : "arabic",
+        parsed, local: localFallback, fromAi: true, ocr: true,
+      });
+      if (!result.modelFullMarkVersion) {
+        result.modelFullMarkVersion = isEnglish
+          ? generateEnglishModelForTopic(topicTitle, genre as EnglishArtGenre)
+          : generateModelEssayForTopic(topicTitle, genre as ArtGenre);
+      }
 
       return NextResponse.json(result, {
         headers: { "Cache-Control": "no-store, max-age=0" },
