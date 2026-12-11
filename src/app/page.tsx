@@ -35,79 +35,12 @@ import EnglishReferenceGuides from "@/components/EnglishReferenceGuides";
 import DailyExpressionAndWheel from "@/components/DailyExpressionAndWheel";
 import { EvaluationResult } from "@/lib/ministryAnalyzer";
 
-const DEFAULT_ARABIC_SCHEDULE_TASKS: ScheduledTask[] = [
-  {
-    id: "init-ar-1",
-    topicTitle: "أهمية الاعتدال في الإنفاق من غير إسراف أو بخل",
-    genre: "essay",
-    scale: "tawjihi_30",
-    scheduledDate: new Date().toISOString().split("T")[0],
-    scheduledTime: "17:00",
-    status: "scheduled",
-  },
-  {
-    id: "init-ar-2",
-    topicTitle: "الذكاء الاصطناعي ثورة علمية تغير وجه العالم",
-    genre: "essay",
-    scale: "grade11_15",
-    scheduledDate: new Date(Date.now() + 86400000).toISOString().split("T")[0],
-    scheduledTime: "18:30",
-    status: "scheduled",
-  },
-  {
-    id: "init-ar-3",
-    topicTitle: "سعادة المرء في عطائه",
-    genre: "essay",
-    scale: "tawjihi_30",
-    scheduledDate: new Date(Date.now() - 86400000).toISOString().split("T")[0],
-    scheduledTime: "16:00",
-    status: "completed",
-    scoreEarned: 28,
-    scoreMax: 30,
-    ideasEarned: 10,
-    stylesEarned: 9,
-    languageEarned: 9,
-    completedAt: "أمس",
-  },
-];
+// يبدأ جدول الطالب فارغاً: المهام يضيفها بنفسه، والمنجزة تُسجَّل بعد كل تصحيح حقيقي
+const DEFAULT_ARABIC_SCHEDULE_TASKS: ScheduledTask[] = [];
+const DEFAULT_ENGLISH_SCHEDULE_TASKS: ScheduledTask[] = [];
 
-const DEFAULT_ENGLISH_SCHEDULE_TASKS: ScheduledTask[] = [
-  {
-    id: "init-en-1",
-    topicTitle:
-      "The Impact of Artificial Intelligence on Future Jobs and Education",
-    genre: "essay",
-    scale: "tawjihi_30",
-    scheduledDate: new Date().toISOString().split("T")[0],
-    scheduledTime: "17:30",
-    status: "scheduled",
-  },
-  {
-    id: "init-en-2",
-    topicTitle:
-      "A Report on Improving Digital Learning Facilities in Jordanian Schools",
-    genre: "report",
-    scale: "grade11_15",
-    scheduledDate: new Date(Date.now() + 86400000).toISOString().split("T")[0],
-    scheduledTime: "19:00",
-    status: "scheduled",
-  },
-  {
-    id: "init-en-3",
-    topicTitle: "Online Distance Learning vs. Traditional Classroom Education",
-    genre: "essay",
-    scale: "tawjihi_30",
-    scheduledDate: new Date(Date.now() - 86400000).toISOString().split("T")[0],
-    scheduledTime: "16:00",
-    status: "completed",
-    scoreEarned: 28,
-    scoreMax: 30,
-    ideasEarned: 10,
-    stylesEarned: 9,
-    languageEarned: 9,
-    completedAt: "أمس",
-  },
-];
+const todayKey = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Amman" }).format(new Date());
+const yesterdayKey = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Amman" }).format(new Date(Date.now() - 86400000));
 
 export default function BayanPlatformPage() {
   const [subject, setSubject] = useState<"arabic" | "english">("arabic");
@@ -141,7 +74,7 @@ export default function BayanPlatformPage() {
   const [timerRunning, setTimerRunning] = useState<boolean>(false);
 
   const [showSideCoach, setShowSideCoach] = useState<boolean>(true);
-  const [streakDays, setStreakDays] = useState<number>(4);
+  const [streakDays, setStreakDays] = useState<number>(0);
 
   const [hydrated, setHydrated] = useState<boolean>(false);
 
@@ -157,8 +90,9 @@ export default function BayanPlatformPage() {
       const savedSchedule = localStorage.getItem("bayan_schedule");
       if (savedSchedule) {
         const parsed = JSON.parse(savedSchedule);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setTasks(parsed);
+        // المهام التجريبية القديمة (init-*) لم تكن من الطالب: تُحذف
+        if (Array.isArray(parsed)) {
+          setTasks(parsed.filter((t: ScheduledTask) => !String(t.id).startsWith("init-")));
         }
       }
       const savedEnglishSchedule = localStorage.getItem(
@@ -166,8 +100,8 @@ export default function BayanPlatformPage() {
       );
       if (savedEnglishSchedule) {
         const parsedEn = JSON.parse(savedEnglishSchedule);
-        if (Array.isArray(parsedEn) && parsedEn.length > 0) {
-          setEnglishTasks(parsedEn);
+        if (Array.isArray(parsedEn)) {
+          setEnglishTasks(parsedEn.filter((t: ScheduledTask) => !String(t.id).startsWith("init-")));
         }
       }
 
@@ -182,9 +116,10 @@ export default function BayanPlatformPage() {
         setEnglishEditorText(savedEnglishDraft);
       }
 
-      const savedStreak = localStorage.getItem("bayan_streak");
-      if (savedStreak) {
-        setStreakDays(Number(savedStreak) || 4);
+      // أيام متتالية حقيقية: تُحسب من تاريخ آخر تصحيح (تنقطع إذا مرّ يوم بلا كتابة)
+      const savedStreak = JSON.parse(localStorage.getItem("bayan_streak_v2") || "null") as { count: number; last: string } | null;
+      if (savedStreak && (savedStreak.last === todayKey() || savedStreak.last === yesterdayKey())) {
+        setStreakDays(savedStreak.count);
       }
       // keys pasted by older versions are never used again
       localStorage.removeItem("bayan_gemini_api_key");
@@ -333,15 +268,17 @@ export default function BayanPlatformPage() {
   };
 
   const incrementStreak = () => {
-    setStreakDays((s) => {
-      const next = s + 1;
-      try {
-        localStorage.setItem("bayan_streak", String(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
+    try {
+      const saved = JSON.parse(localStorage.getItem("bayan_streak_v2") || "null") as { count: number; last: string } | null;
+      const today = todayKey();
+      let count = 1;
+      if (saved?.last === today) count = saved.count;
+      else if (saved?.last === yesterdayKey()) count = saved.count + 1;
+      localStorage.setItem("bayan_streak_v2", JSON.stringify({ count, last: today }));
+      setStreakDays(count);
+    } catch {
+      setStreakDays((s) => Math.max(s, 1));
+    }
   };
 
   const handleStartTaskInEditor = (task: ScheduledTask) => {
@@ -370,207 +307,108 @@ export default function BayanPlatformPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <AlthrowBar />
-      {/* الشريط التذكيري العلوي بالمهام المستحقة */}
+      {/* تذكير بالمهمة المستحقة من خطة الطالب */}
       {pendingToday.length > 0 && (
-        <div
-          className={`bg-gradient-to-l ${
-            isEnglish
-              ? "from-amber-500 via-indigo-600 to-slate-900"
-              : "from-amber-500 via-orange-500 to-emerald-800"
-          } text-white px-4 py-2 text-xs font-bold flex flex-wrap items-center justify-between gap-2`}
-        >
-          <div className="flex items-center gap-2">
-            <Bell className="w-4 h-4 animate-bounce" />
-            <span>
-              تذكير جدول بَيَان ({isEnglish ? "English" : "عربي"}): لديك موضوع مستحق اليوم «
-              {pendingToday[0].topicTitle}» (الساعة {pendingToday[0].scheduledTime})
-            </span>
-          </div>
+        <div className="bg-amber-50 border-b border-amber-200 text-amber-950 px-4 py-2 text-xs font-bold flex flex-wrap items-center justify-between gap-2">
+          <span className="flex items-center gap-2">
+            <Bell className="w-4 h-4 text-amber-600" />
+            موضوع مستحق اليوم: «{pendingToday[0].topicTitle}» ({pendingToday[0].scheduledTime})
+          </span>
           <button
             type="button"
             onClick={() => handleStartTaskInEditor(pendingToday[0])}
-            className="px-3 py-1 rounded-full bg-white text-slate-900 hover:bg-amber-50 font-extrabold text-[11px] transition"
+            className="px-3 py-1 rounded-full bg-amber-500 text-white hover:bg-amber-600 font-extrabold text-[11px] transition"
           >
-            افتح في المحرر وشغّل مؤقت 30 دقيقة ←
+            ابدأ الآن مع مؤقت ٣٠ دقيقة
           </button>
         </div>
       )}
 
-      {/* الهيدر الرئيسي لمنصة بَيَان */}
-      <header
-        className={`bg-gradient-to-l ${
-          isEnglish
-            ? "from-slate-900 via-indigo-950 to-blue-950 border-indigo-800/40"
-            : "from-slate-900 via-emerald-950 to-teal-950 border-emerald-800/40"
-        } text-white border-b sticky top-0 z-30 shadow-md transition-colors`}
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col gap-3">
-          {/* الصف الأول: الشعار + محول المادة (عربي / إنجليزي) + حالة الاتصال */}
-          <div className="flex flex-col lg:flex-row items-center justify-between gap-3">
-            <div className="flex items-center gap-3.5">
-              <div
-                className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${
-                  isEnglish
-                    ? "from-indigo-400 to-blue-600 shadow-indigo-950/50"
-                    : "from-emerald-400 to-teal-600 shadow-emerald-950/50"
-                } flex items-center justify-center shadow-lg border border-white/20`}
-              >
-                <Feather className="w-6 h-6 text-slate-950" />
-              </div>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white">
-                    {isEnglish
-                      ? "منصة بَيَان | Bayan English Writing"
-                      : "منصة بَيَان | التعبير الوزاري العربي"}
-                  </h1>
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                      isEnglish
-                        ? "bg-indigo-500/20 border-indigo-400/30 text-indigo-200"
-                        : "bg-emerald-500/20 border-emerald-400/30 text-emerald-300"
-                    }`}
-                  >
-                    {isEnglish
-                      ? "High Note (Grade 11) & Tawjihi Action Pack • Jordan MoE"
-                      : "وزارة التربية والتعليم الأردنية • التوجيهي والحادي عشر"}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-300 mt-0.5">
-                  {isEnglish
-                    ? "المصحح الوزاري المزدوج للـ Free Writing الإنجليزي (Ideas ف • Organisation س • Language ل + فحص صورتي خط اليد OCR)"
-                    : "المساعد الذكي والمصحح الوزاري المزدوج للتعبير العربي (نصي + فحص صورتي خط اليد OCR)"}
-                </p>
-              </div>
+      {/* رأس بَيَان: الاسم والمادة، والتبويبات في شريط لاصق خفيف تحته */}
+      <header className={`text-white bg-gradient-to-l ${isEnglish ? "from-slate-900 via-indigo-950 to-slate-900" : "from-slate-900 via-emerald-950 to-slate-900"}`}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className={`w-12 h-12 rounded-2xl grid place-items-center shadow-lg ring-1 ring-white/20 bg-gradient-to-br ${isEnglish ? "from-indigo-300 to-indigo-500" : "from-emerald-300 to-teal-500"}`}>
+              <Feather className="w-6 h-6 text-slate-950" />
             </div>
-
-            {/* محول المادة الرئيسي: اللغة العربية <-> اللغة الإنجليزية */}
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="inline-flex items-center bg-black/35 p-1 rounded-2xl border border-white/15 shadow-inner">
-                <span className="px-2.5 py-1 text-[11px] font-bold text-slate-300 flex items-center gap-1">
-                  <Languages className="w-3.5 h-3.5 text-amber-400" />
-                  <span>المادة:</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setSubject("arabic")}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 ${
-                    !isEnglish
-                      ? "bg-emerald-500 text-slate-950 shadow-sm"
-                      : "text-slate-200 hover:bg-white/10"
-                  }`}
-                >
-                  <span>🇯🇴</span>
-                  <span>اللغة العربية (تعبير)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSubject("english")}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 ${
-                    isEnglish
-                      ? "bg-indigo-500 text-white shadow-sm"
-                      : "text-slate-200 hover:bg-white/10"
-                  }`}
-                >
-                  <span>🇬🇧</span>
-                  <span>English Language (Writing)</span>
-                </button>
-              </div>
-
-              <div
-                onClick={() => setActiveTab("scheduler")}
-                className="cursor-pointer flex items-center gap-1.5 bg-amber-500/20 border border-amber-400/30 text-amber-300 px-3 py-2 rounded-xl text-xs font-extrabold"
-                title="أيام الالتزام المتتالية في كتابة التعبير"
-              >
-                <Flame className="w-4 h-4 fill-amber-400 text-amber-400" />
-                <span>{streakDays} أيام التزام</span>
-              </div>
-
-              <a
-                href="/bayan-platform-complete-documentation.pdf"
-                download="Bayan-Platform-Complete-Documentation.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold bg-white/15 hover:bg-white/25 border border-white/25 text-white transition shadow-sm"
-                title="تحميل الدليل التوثيقي الهندسي والبرمجي الشامل للمنصة بصيغة PDF"
-              >
-                <FileDown className="w-3.5 h-3.5 text-amber-300" />
-                <span>تحميل التوثيق الشامل (PDF)</span>
-              </a>
-
+            <div>
+              <h1 className="text-2xl font-black tracking-tight">
+                بَيَان <span className="font-bold text-white/60 text-base">| {isEnglish ? "English Writing" : "التعبير الكتابي"}</span>
+              </h1>
+              <p className="text-xs text-white/70 mt-0.5">
+                {isEnglish
+                  ? "اكتب بالإنجليزية وخذ تصحيحاً بمعايير وزارة التربية الأردنية (High Note • Action Pack)"
+                  : "اكتب أو أملِ بصوتك، وخذ تصحيحاً بمعايير وزارة التربية الأردنية للتوجيهي والحادي عشر"}
+              </p>
             </div>
           </div>
 
-          {/* الصف الثاني: التبويبات الـ 4 */}
-          <div className="flex items-center justify-center border-t border-white/10 pt-2.5">
-            <nav className="flex flex-wrap items-center justify-center gap-1.5 bg-white/10 p-1.5 rounded-2xl border border-white/10">
-              {[
-                {
-                  id: "grader" as const,
-                  label: isEnglish
-                    ? "١. المصحح الإنجليزي (Text + 2-Page OCR)"
-                    : "١. المصحح الوزاري (نص + صورتان)",
-                  icon: Sparkles,
-                },
-                {
-                  id: "coach" as const,
-                  label: isEnglish
-                    ? "٢. المعلّم الذكي (English Writing Coach)"
-                    : "٢. الشات الذكي المعياري",
-                  icon: Bot,
-                },
-                {
-                  id: "scheduler" as const,
-                  label: isEnglish
-                    ? "٣. جدولة مواضيع الإنجليزي"
-                    : "٣. الجدولة ولوحة المهام",
-                  icon: CalendarCheck,
-                  badge: pendingToday.length,
-                },
-                {
-                  id: "guides" as const,
-                  label: isEnglish
-                    ? "٤. الجداول المرجعية و35 موضوعاً إنجليزياً"
-                    : "٤. الجداول المرجعية والـ 35 موضوعاً",
-                  icon: BookOpen,
-                },
-                {
-                  id: "daily_wheel" as const,
-                  label: isEnglish
-                    ? "٥. العبارة اليومية وعجلة المواضيع 🎡"
-                    : "٥. العبارة اليومية وعجلة المواضيع 🎡",
-                  icon: Compass,
-                },
-              ].map((tab) => {
-                const Icon = tab.icon;
-                const isActive = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition ${
-                      isActive
-                        ? isEnglish
-                          ? "bg-indigo-500 text-white shadow-sm font-extrabold"
-                          : "bg-emerald-500 text-slate-950 shadow-sm font-extrabold"
-                        : "text-slate-200 hover:bg-white/10"
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" />
-                    <span>{tab.label}</span>
-                    {tab.badge ? (
-                      <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-400 text-slate-950 font-black">
-                        {tab.badge}
-                      </span>
-                    ) : null}
-                  </button>
-                );
-              })}
-            </nav>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-2xl bg-white/10 p-1 ring-1 ring-white/15" role="tablist" aria-label="المادة">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!isEnglish}
+                onClick={() => setSubject("arabic")}
+                className={`px-4 py-1.5 rounded-xl text-xs font-extrabold transition ${!isEnglish ? "bg-white text-emerald-900 shadow" : "text-white/80 hover:bg-white/10"}`}
+              >
+                العربية
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={isEnglish}
+                onClick={() => setSubject("english")}
+                className={`px-4 py-1.5 rounded-xl text-xs font-extrabold transition ${isEnglish ? "bg-white text-indigo-900 shadow" : "text-white/80 hover:bg-white/10"}`}
+              >
+                English
+              </button>
+            </div>
+            {streakDays > 0 && (
+              <button
+                type="button"
+                onClick={() => setActiveTab("scheduler")}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400/15 ring-1 ring-amber-300/30 px-3 py-1.5 text-xs font-extrabold text-amber-200"
+                title="أيام متتالية صحّحت فيها موضوعاً"
+              >
+                <Flame className="w-4 h-4 fill-amber-400 text-amber-400" />
+                {streakDays === 1 ? "يوم كتابة" : `${streakDays} أيام متتالية`}
+              </button>
+            )}
           </div>
         </div>
       </header>
+
+      <nav className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur" aria-label="أقسام بَيَان">
+        <div className="max-w-7xl mx-auto px-2 sm:px-6 flex gap-1 overflow-x-auto">
+          {[
+            { id: "grader" as const, label: isEnglish ? "Writing & grading" : "اكتب وصحّح", icon: Sparkles },
+            { id: "coach" as const, label: isEnglish ? "Writing coach" : "المعلّم الذكي", icon: Bot },
+            { id: "scheduler" as const, label: "خطتي", icon: CalendarCheck, badge: pendingToday.length },
+            { id: "guides" as const, label: isEnglish ? "References & topics" : "المراجع والمواضيع", icon: BookOpen },
+            { id: "daily_wheel" as const, label: isEnglish ? "Daily phrase" : "عبارة اليوم", icon: Compass },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                aria-current={isActive ? "page" : undefined}
+                className={`relative shrink-0 inline-flex items-center gap-2 px-3.5 py-3 text-sm font-bold transition ${
+                  isActive ? (isEnglish ? "text-indigo-700" : "text-emerald-700") : "text-slate-500 hover:text-slate-900"
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{tab.label}</span>
+                {tab.badge ? <span className="rounded-full bg-amber-400 px-1.5 text-[10px] font-black text-slate-950">{tab.badge}</span> : null}
+                {isActive && <span className={`absolute inset-x-2 -bottom-px h-0.5 rounded-full ${isEnglish ? "bg-indigo-600" : "bg-emerald-600"}`} />}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
         {activeTab === "grader" && (

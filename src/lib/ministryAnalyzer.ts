@@ -4,6 +4,8 @@ import {
   MINISTRY_35_TOPICS,
   MODEL_TEMPLATES,
 } from "@/data/ministryKnowledgeBase";
+import { checkArabic } from "./writingRules";
+import { findingsToDiagnostics } from "./gradingGuard";
 
 export interface ArabicLiveQuickFix {
   matchText: string;
@@ -34,6 +36,9 @@ export interface DiagnosticErrorItem {
   errorType: "إملائي" | "نحوي وتركيبي" | "أسلوبي وبلاغي" | "ترقيم وشكل" | "ترابط ومعنى";
   reason: string;
   eloquentCorrection: string;
+  /** rule = مدقق القواعد (حتمي)، ai = اقتراح الذكاء الاصطناعي بعد التحقق من وجوده في النص */
+  source?: "rule" | "ai";
+  certain?: boolean;
 }
 
 export interface VisualInspectionResult {
@@ -391,66 +396,9 @@ export function analyzeArabicCoherence(
   };
 }
 
+/** أخطاء النص من مدقق القواعد (writingRules): كل خطأ بموضعه وقاعدته، بلا تخمين */
 export function detectArabicErrors(text: string): DiagnosticErrorItem[] {
-  const errors: DiagnosticErrorItem[] = [];
-
-  const commonRules: {
-    pattern: RegExp;
-    errorType: DiagnosticErrorItem["errorType"];
-    reason: string;
-    correction: string;
-  }[] = [
-    {
-      pattern: /(?:^|\s)(ان|إن)\s+(?:ال|هذا|هذه)/,
-      errorType: "إملائي",
-      reason: "همزة (إنّ) همزة قطع مكسورة لأنها حرف ناسخ في بداية الجملة أو بعد القول.",
-      correction: "إنّ",
-    },
-    {
-      pattern: /إستخدام|إستثمار|إستقرار|إعتماد|إنتشار|إبتسامة|إقتصاد/,
-      errorType: "إملائي",
-      reason: "مصادر الأفعال الخماسية والسداسية همزتها همزة وصل وليست همزة قطع.",
-      correction: "استخدام / استثمار / استقرار / اعتماد / انتشار / ابتسامة / اقتصاد",
-    },
-    {
-      pattern: /الحياه|المدرسه|الاسره|الثقافه|السعاده|البطاله|الدوله/,
-      errorType: "إملائي",
-      reason: "كتابة التاء المربوطة هاءً؛ والصواب وضع النقطتين لأنها تُنطق تاءً عند التحريك.",
-      correction: "الحياة / المدرسة / الأسرة / الثقافة / السعادة / البطالة / الدولة",
-    },
-    {
-      pattern: /بناءاً|مساءاً|عطاءاً|جزاءاً/,
-      errorType: "إملائي",
-      reason: "الهمزة المتطرفة المسبوقة بألف مد لا تلحقها ألف تنوين النصب بعدها.",
-      correction: "بناءً / مساءً / عطاءً / جزاءً",
-    },
-    {
-      pattern: /(?:^|\s)(الى|علي)\s+/,
-      errorType: "إملائي",
-      reason: "إهمال همزة القطع في (إلى) أو وضع نقطتين تحت الألف المقصورة في حرف الجر (على).",
-      correction: "إلى / على",
-    },
-    {
-      pattern: /هذا الموضوع مهم جدا|مهم جداً في حياتنا/,
-      errorType: "أسلوبي وبلاغي",
-      reason: "عبارة مباشرة عادية؛ يمكن استبدالها بتعبير أكثر جزالة وتأثيراً.",
-      correction: "يمثّلُ هذا الأمرُ ركيزةً جوهريةً وشرياناً نابضاً في واقعنا المعاصر",
-    },
-  ];
-
-  for (const rule of commonRules) {
-    const match = text.match(rule.pattern);
-    if (match) {
-      errors.push({
-        originalWord: match[0].trim(),
-        errorType: rule.errorType,
-        reason: rule.reason,
-        eloquentCorrection: rule.correction,
-      });
-    }
-  }
-
-  return errors;
+  return findingsToDiagnostics(checkArabic(text)).slice(0, 30);
 }
 
 export function generateModelEssayForTopic(

@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useRef, useState, useEffect } from "react";
+import DictationButton from "@/components/DictationButton";
+import SimpleMarkdown from "@/components/SimpleMarkdown";
 import {
   Bot,
   Send,
@@ -49,6 +51,7 @@ export default function MinistryChatCoach({
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const chatContainerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setMessages([
@@ -56,7 +59,7 @@ export default function MinistryChatCoach({
         id: "welcome",
         role: "assistant",
         content: isEn
-          ? `أهلاً بك في **المعلّم الذكي للغة الإنجليزية في منصة بَيَان** (متصل بـ **Gemini 2.5 Flash**)! 🇬🇧🎓
+          ? `أهلاً بك في **المعلّم الذكي للغة الإنجليزية في منصة بَيَان** (بذكاء آفاق العلم)! 🇬🇧🎓
 
 موضوعك الإنجليزي الحالي: **«${currentTopic}»**.
 اسألني بالعربية أو بالإنجليزية أو اضغط على أحد الأزرار الذكية لأساعدك في:
@@ -64,7 +67,7 @@ export default function MinistryChatCoach({
 - توليد جمل أكاديمية جاهزة بطريقة **SPERS + PEEL** مع ترجمتها.
 - تزويدك بأدوات الربط الذهبية (**Cohesive Devices: Furthermore, However, Consequently**) ومفردات مستوى **B2/C1**.
 - **فحص وتصحيح ما تكتبه في المحرر الإنجليزي لحظياً** (قواعد، إملاء، ترقيم) وترفيعه للعلامة الكاملة.`
-          : `أهلاً بك في **المعلّم الذكي لمنصة بَيَان** (متصل مباشرةً بـ **Gemini 2.5 Flash**)! 🎓✨
+          : `أهلاً بك في **المعلّم الذكي لمنصة بَيَان** (بذكاء آفاق العلم)! 🎓✨
 
 موضوعك الحالي: **«${currentTopic}»**.
 اكتب أي سؤال حر في الأسفل أو اضغط على أحد الأزرار الذكية لأقوم بـ:
@@ -254,7 +257,7 @@ export default function MinistryChatCoach({
               </h3>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                Gemini 2.5 Flash نشط
+                ذكاء آفاق العلم
               </span>
             </div>
             <p className="text-[11px] text-slate-200">
@@ -312,14 +315,12 @@ export default function MinistryChatCoach({
                   : "bg-white border border-slate-200 text-slate-800 rounded-tl-xs shadow-xs"
               }`}
             >
-              <div className="whitespace-pre-wrap">{msg.content}</div>
+              <SimpleMarkdown text={msg.content} />
               {msg.role === "assistant" &&
                 onInsertIntoEditor &&
                 msg.id !== "welcome" && (
                   <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
-                    <span className="text-[10px] text-slate-400 font-mono">
-                      {msg.model || "gemini-2.5-flash"}
-                    </span>
+                    <span className="text-[10px] text-slate-400">ذكاء آفاق العلم</span>
                     <button
                       type="button"
                       onClick={() => onInsertIntoEditor(msg.content)}
@@ -337,7 +338,7 @@ export default function MinistryChatCoach({
           <div className="flex justify-end">
             <div className="bg-white border border-emerald-200 rounded-2xl px-4 py-3 text-xs font-bold text-emerald-800 flex items-center gap-2 shadow-xs">
               <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
-              <span>يكتب المعلّم الذكي (Gemini 2.5 Flash) إجابتك الآن...</span>
+              <span>يكتب المعلّم إجابتك الآن…</span>
             </div>
           </div>
         )}
@@ -350,7 +351,9 @@ export default function MinistryChatCoach({
         }}
         className="p-3 bg-white border-t border-slate-200 flex items-center gap-2"
       >
+        <DictationButton lang={isEn ? "english" : "arabic"} value={input} onChange={setInput} textareaRef={inputRef} size="sm" />
         <input
+          ref={inputRef}
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}

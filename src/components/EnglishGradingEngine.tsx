@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import DictationButton from "@/components/DictationButton";
+import RulesCheckPanel from "@/components/RulesCheckPanel";
 import {
   Clock,
   Play,
@@ -243,6 +245,7 @@ export default function EnglishGradingEngine({
     matchedTopicObj?.arabicTitle || customToolkit?.arabicTitle || "";
 
   const liveStats = analyzeLiveEnglishText(editorText, topicTitle, genre);
+  const editorRef = useRef<HTMLTextAreaElement>(null);
   const currentBlueprint = ENGLISH_ESSAY_SUBTYPES[essaySubType];
 
   const insertSnippet = (snippet: string) => {
@@ -1257,6 +1260,8 @@ Conclusion
                     <span>New Paragraph + Indent</span>
                   </button>
 
+                  <DictationButton lang="english" value={editorText} onChange={setEditorText} textareaRef={editorRef} />
+
                   {(
                     Object.keys(CATEGORIZED_LINKERS) as Array<
                       keyof typeof CATEGORIZED_LINKERS
@@ -1374,6 +1379,7 @@ Conclusion
                   />
                 )}
                 <textarea
+                  ref={editorRef}
                   value={editorText}
                   onChange={(e) => setEditorText(e.target.value)}
                   rows={15}
@@ -1396,56 +1402,8 @@ Conclusion
               </div>
             </div>
 
-            {/* ٤. رادار التصحيح اللحظي للقواعد والترقيم (Live Inline Grammar & Mechanics Radar) */}
-            {liveStats.liveInlineIssues.length > 0 && (
-              <div className="mx-4 mb-3 p-3.5 rounded-xl bg-rose-50/90 border border-rose-200 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold text-rose-900 flex items-center gap-1.5">
-                    <AlertCircle className="w-4 h-4 text-rose-600" />
-                    <span>
-                      رادار القواعد والإملاء اللحظي ({liveStats.liveInlineIssues.length} ملاحظات قابلة للإصلاح الفوري قبل التصحيح):
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={applyAllInlineFixes}
-                    className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold transition"
-                  >
-                    ✨ إصلاح جميع الملاحظات بضغطة واحدة
-                  </button>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {liveStats.liveInlineIssues.map((item, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() =>
-                        applySingleInlineFix(item.matchText, item.fixReplacement)
-                      }
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-rose-200 hover:border-emerald-400 text-xs transition text-right"
-                      title={item.issue}
-                    >
-                      <span
-                        dir="ltr"
-                        className="line-through text-rose-600 font-bold"
-                      >
-                        {item.matchText.trim()}
-                      </span>
-                      <span className="text-slate-400">←</span>
-                      <span
-                        dir="ltr"
-                        className="text-emerald-700 font-extrabold"
-                      >
-                        {item.fixReplacement.trim()}
-                      </span>
-                      <span className="text-[10px] text-slate-500">
-                        ({item.issue})
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+            {/* ٤. تدقيق القواعد اللحظي (حتمي، بلا ذكاء اصطناعي) */}
+            <RulesCheckPanel text={editorText} onChange={setEditorText} lang="english" />
 
             {/* ٥. كاشف الكلمات البسيطة والمكررة وترفيعها بضغطة زر إلى C1 */}
             {liveStats.overusedBasicWords.length > 0 && (

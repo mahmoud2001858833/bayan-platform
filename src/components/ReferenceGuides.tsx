@@ -415,7 +415,7 @@ export default function ReferenceGuides({
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-extrabold text-emerald-900 flex items-center gap-1.5">
                     <Sparkles className="w-4 h-4 text-emerald-600" />
-                    خارطة مخصصة مولّدة بواسطة Gemini 2.5 Flash لموضوع: «{interactiveTopic}»
+                    خارطة مخصصة مولّدة بالذكاء الاصطناعي لموضوع: «{interactiveTopic}»
                   </span>
                   <button
                     type="button"

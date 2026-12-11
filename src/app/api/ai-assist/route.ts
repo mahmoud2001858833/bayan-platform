@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { ARABIC_RULES_BRIEF, polishGenerated } from "@/lib/writingRules";
 import { callGeminiAI } from "@/lib/aiClient";
 import { bearerFrom, PlatformAiError } from "@/lib/platformAi";
 import { AI_PROMPTS } from "@/data/ministryKnowledgeBase";
@@ -10,7 +11,7 @@ export async function POST(req: NextRequest) {
   const accessToken = bearerFrom(req);
   if (!accessToken) {
     return NextResponse.json(
-      { error: "سجّل الدخول بحساب ذروة العلم لتستخدم بَيَان", code: "auth_required" },
+      { error: "سجّل الدخول بحساب آفاق العلم لتستخدم بَيَان", code: "auth_required" },
       { status: 401 }
     );
   }
@@ -169,8 +170,9 @@ Return ONLY the complete English text.`;
         accessToken,
       });
 
+      const out = aiRes.text.trim();
       return NextResponse.json({
-        result: aiRes.text.trim(),
+        result: action === "generate_topic_vocab_pack" ? out : polishGenerated(out, "english"),
         model: aiRes.model,
         provider: aiRes.provider,
       });

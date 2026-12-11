@@ -1,5 +1,5 @@
 "use client";
-// The main ذروة العلم Supabase project: same accounts as afaqalilm.com (one login, see althrowAuth.ts).
+// The main آفاق العلم Supabase project: same accounts as afaqalilm.com (one login, see althrowAuth.ts).
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { althrowCookieStorage } from "./althrowAuth";
 

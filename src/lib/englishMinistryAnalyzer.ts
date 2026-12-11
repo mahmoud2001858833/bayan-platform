@@ -4,6 +4,8 @@ import {
   EnglishArtGenre,
   EnglishGradingScale,
 } from "@/data/englishMinistryKnowledgeBase";
+import { checkEnglish } from "./writingRules";
+import { findingsToDiagnostics } from "./gradingGuard";
 import {
   CoherenceAnalysis,
   DiagnosticErrorItem,
@@ -629,27 +631,7 @@ export function analyzeEnglishCoherence(
 }
 
 export function detectEnglishErrors(text: string): DiagnosticErrorItem[] {
-  const errors: DiagnosticErrorItem[] = [];
-  for (const rule of LIVE_INLINE_RULES) {
-    const m = text.match(rule.pattern);
-    if (m) {
-      const errType: DiagnosticErrorItem["errorType"] =
-        rule.type === "spelling"
-          ? "إملائي"
-          : rule.type === "grammar"
-          ? "نحوي وتركيبي"
-          : rule.type === "punctuation"
-          ? "ترقيم وشكل"
-          : "أسلوبي وبلاغي";
-      errors.push({
-        originalWord: m[0].trim(),
-        errorType: errType,
-        reason: rule.issue,
-        eloquentCorrection: rule.fixFn(m).trim(),
-      });
-    }
-  }
-  return errors;
+  return findingsToDiagnostics(checkEnglish(text)).slice(0, 30);
 }
 
 export function generateEnglishModelForTopic(

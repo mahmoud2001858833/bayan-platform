@@ -1,5 +1,5 @@
 "use client";
-// «جزء من ذروة العلم»: a thin strip on top of the platform with the shared account: who is signed
+// «جزء من آفاق العلم»: a thin strip on top of the platform with the shared account: who is signed
 // in, sign in through afaqalilm.com (one account for all the platforms), and a way back.
 import React, { useEffect, useState } from "react";
 import { ALTHROW_MAIN_SITE, consumeSsoToken, signInViaAlthrow } from "@/lib/althrowAuth";
@@ -33,7 +33,7 @@ export default function AlthrowBar() {
   return (
     <div dir="rtl" className="w-full bg-slate-900 text-slate-100 text-[11px] px-4 py-1.5 flex items-center justify-between gap-2">
       <a href={ALTHROW_MAIN_SITE} className="font-bold hover:underline">
-        ← جزء من ذروة العلم
+        ← جزء من آفاق العلم
       </a>
       {!ready ? (
         <span className="opacity-60">…</span>
@@ -54,7 +54,7 @@ export default function AlthrowBar() {
           onClick={() => signInViaAlthrow()}
           className="rounded-full bg-amber-400 text-slate-900 font-extrabold px-3 py-0.5 hover:bg-amber-300"
         >
-          سجّل الدخول بحساب ذروة العلم
+          سجّل الدخول بحساب آفاق العلم
         </button>
       )}
     </div>

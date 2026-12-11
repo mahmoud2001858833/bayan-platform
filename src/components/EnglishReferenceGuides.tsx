@@ -410,7 +410,7 @@ export default function EnglishReferenceGuides({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-extrabold text-blue-950 flex items-center gap-1.5">
                   <Sparkles className="w-4 h-4 text-blue-600" />
-                  خارطة إنجليزية مخصصة مولّدة بواسطة Gemini 2.5 Flash لموضوع: «
+                  خارطة إنجليزية مخصصة مولّدة بالذكاء الاصطناعي لموضوع: «
                   {interactiveTopic}»
                 </span>
                 <button
