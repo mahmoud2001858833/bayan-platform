@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { json } from "./json";
 import { ArtGenre, GradingScale } from "@/data/ministryKnowledgeBase";
 import {
   EnglishArtGenre,
@@ -17,12 +17,10 @@ import { callGeminiAI, parseResilientJson } from "@/lib/aiClient";
 import { bearerFrom, PlatformAiError } from "@/lib/platformAi";
 import { finalizeEvaluation, findingsForPrompt, type AiChecks } from "@/lib/gradingGuard";
 
-export const dynamic = "force-dynamic";
-
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
   const accessToken = bearerFrom(req);
   if (!accessToken) {
-    return NextResponse.json(
+    return json(
       { error: "سجّل الدخول بحساب آفاق العلم لتستخدم بَيَان", code: "auth_required" },
       { status: 401 }
     );
@@ -44,7 +42,7 @@ export async function POST(req: NextRequest) {
     } = body;
 
     if (!text || text.trim().length < 5) {
-      return NextResponse.json(
+      return json(
         { error: "يرجى كتابة نص الموضوع أولاً قبل بدء التصحيح." },
         { status: 400 }
       );
@@ -245,26 +243,26 @@ ${rulesSummary}
           : generateModelEssayForTopic(topicTitle, genre as ArtGenre);
       }
 
-      return NextResponse.json(result, {
+      return json(result, {
         headers: { "Cache-Control": "no-store, max-age=0" },
       });
     } catch (aiErr) {
       if (aiErr instanceof PlatformAiError && (aiErr.status === 401 || aiErr.status === 429)) {
-        return NextResponse.json({ error: aiErr.message, code: aiErr.code }, { status: aiErr.status });
+        return json({ error: aiErr.message, code: aiErr.code }, { status: aiErr.status });
       }
       console.error("AI text grading fallback:", aiErr);
       const local = localEval();
       const result = finalizeEvaluation({ text, topicTitle, scale, lang, parsed: {}, local, fromAi: false });
-      return NextResponse.json(result, {
+      return json(result, {
         headers: { "Cache-Control": "no-store, max-age=0" },
       });
     }
   } catch (error) {
     console.error("Error in /api/evaluate-text:", error);
     if (error instanceof PlatformAiError) {
-      return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
+      return json({ error: error.message, code: error.code }, { status: error.status });
     }
-    return NextResponse.json(
+    return json(
       { error: "حدث خطأ أثناء تصحيح النص." },
       { status: 500 }
     );

@@ -1,16 +1,14 @@
-import { NextRequest, NextResponse } from "next/server";
+import { json } from "./json";
 import { ARABIC_RULES_BRIEF, polishGenerated } from "@/lib/writingRules";
 import { callGeminiAI } from "@/lib/aiClient";
 import { bearerFrom, PlatformAiError } from "@/lib/platformAi";
 import { AI_PROMPTS } from "@/data/ministryKnowledgeBase";
 import { ENGLISH_AI_PROMPTS } from "@/data/englishMinistryKnowledgeBase";
 
-export const dynamic = "force-dynamic";
-
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
   const accessToken = bearerFrom(req);
   if (!accessToken) {
-    return NextResponse.json(
+    return json(
       { error: "سجّل الدخول بحساب آفاق العلم لتستخدم بَيَان", code: "auth_required" },
       { status: 401 }
     );
@@ -171,7 +169,7 @@ Return ONLY the complete English text.`;
       });
 
       const out = aiRes.text.trim();
-      return NextResponse.json({
+      return json({
         result: action === "generate_topic_vocab_pack" ? out : polishGenerated(out, "english"),
         model: aiRes.model,
         provider: aiRes.provider,
@@ -276,7 +274,7 @@ ${currentText || topicTitle}
       accessToken,
     });
 
-    return NextResponse.json({
+    return json({
       result: aiRes.text.trim(),
       model: aiRes.model,
       provider: aiRes.provider,
@@ -284,9 +282,9 @@ ${currentText || topicTitle}
   } catch (error: unknown) {
     console.error("Error in /api/ai-assist:", error);
     if (error instanceof PlatformAiError) {
-      return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
+      return json({ error: error.message, code: error.code }, { status: error.status });
     }
-    return NextResponse.json(
+    return json(
       {
         error:
           error instanceof Error

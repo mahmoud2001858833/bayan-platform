@@ -21,11 +21,27 @@ export function getSupabase(): SupabaseClient {
   return client;
 }
 
-/** fetch() for this site's /api routes: adds the signed-in user's token, which the route forwards
- * to the platform-ai function (the AI keys stay on the main platform's server). */
-export async function authFetch(input: string, init: RequestInit = {}): Promise<Response> {
+type Handler = (req: Request) => Promise<Response>;
+
+/**
+ * Bayan has no server of its own: these handlers run in the browser (so the site can be plain files
+ * under afaqalilm.com/bayan/). They hold no secrets; the AI keys, the sign-in check and the daily
+ * limit are all in the main platform's `platform-ai` function.
+ */
+const HANDLERS: Record<string, () => Promise<{ POST: Handler }>> = {
+  "/api/ai-assist": () => import("./api/ai-assist"),
+  "/api/chat": () => import("./api/chat"),
+  "/api/evaluate-text": () => import("./api/evaluate-text"),
+  "/api/evaluate-images": () => import("./api/evaluate-images"),
+};
+
+/** Runs one of the handlers above with the signed-in user's token. Same shape as fetch(). */
+export async function authFetch(path: keyof typeof HANDLERS & string, init: RequestInit = {}): Promise<Response> {
+  const load = HANDLERS[path];
+  if (!load) throw new Error(`unknown Bayan API: ${path}`);
   const { data } = await getSupabase().auth.getSession();
   const headers = new Headers(init.headers);
   if (data.session?.access_token) headers.set("Authorization", `Bearer ${data.session.access_token}`);
-  return fetch(input, { ...init, headers });
+  const { POST } = await load();
+  return POST(new Request(new URL(path, window.location.origin), { method: "POST", headers, body: init.body }));
 }

@@ -266,7 +266,7 @@ export default function GradingEngine({
     setErrorMsg(null);
 
     try {
-      const res = await fetch(`/api/evaluate-text?t=${Date.now()}`, {
+      const res = await authFetch("/api/evaluate-text", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         cache: "no-store",

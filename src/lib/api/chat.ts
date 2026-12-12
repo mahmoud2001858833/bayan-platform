@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { json } from "./json";
 import { ARABIC_RULES_BRIEF } from "@/lib/writingRules";
 import {
   AI_PROMPTS,
@@ -23,12 +23,10 @@ import { AIMessage, callGeminiAI } from "@/lib/aiClient";
 import { bearerFrom, PlatformAiError } from "@/lib/platformAi";
 import { EvaluationResult } from "@/lib/ministryAnalyzer";
 
-export const dynamic = "force-dynamic";
-
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
   const accessToken = bearerFrom(req);
   if (!accessToken) {
-    return NextResponse.json(
+    return json(
       { error: "سجّل الدخول بحساب آفاق العلم لتستخدم بَيَان", code: "auth_required" },
       { status: 401 }
     );
@@ -55,7 +53,7 @@ export async function POST(req: NextRequest) {
       [...messages].reverse().find((m) => m.role === "user")?.content || "";
 
     if (!lastUserMessage) {
-      return NextResponse.json(
+      return json(
         { error: "يرجى إرسال سؤالك إلى المعلّم الذكي." },
         { status: 400 }
       );
@@ -153,7 +151,7 @@ ${ARABIC_RULES_BRIEF}
       accessToken,
     });
 
-    return NextResponse.json({
+    return json({
       reply: aiResult.text,
       source: "gemini-ai",
       model: aiResult.model,
@@ -162,9 +160,9 @@ ${ARABIC_RULES_BRIEF}
   } catch (error: unknown) {
     console.error("Error in /api/chat:", error);
     if (error instanceof PlatformAiError) {
-      return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
+      return json({ error: error.message, code: error.code }, { status: error.status });
     }
-    return NextResponse.json(
+    return json(
       {
         error:
           error instanceof Error

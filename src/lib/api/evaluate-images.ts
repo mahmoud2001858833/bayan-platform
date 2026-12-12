@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { json } from "./json";
 import { ArtGenre, GradingScale } from "@/data/ministryKnowledgeBase";
 import {
   EnglishArtGenre,
@@ -17,12 +17,10 @@ import { callGeminiAI, parseResilientJson } from "@/lib/aiClient";
 import { finalizeEvaluation } from "@/lib/gradingGuard";
 import { bearerFrom, PlatformAiError } from "@/lib/platformAi";
 
-export const dynamic = "force-dynamic";
-
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
   const accessToken = bearerFrom(req);
   if (!accessToken) {
-    return NextResponse.json(
+    return json(
       { error: "سجّل الدخول بحساب آفاق العلم لتستخدم بَيَان", code: "auth_required" },
       { status: 401 }
     );
@@ -46,7 +44,7 @@ export async function POST(req: NextRequest) {
     } = body;
 
     if (!image1) {
-      return NextResponse.json(
+      return json(
         {
           error:
             "يرجى رفع الصورة الأولى (الصفحة الأولى من دفتر الإجابة) على الأقل.",
@@ -238,27 +236,27 @@ export async function POST(req: NextRequest) {
           : generateModelEssayForTopic(topicTitle, genre as ArtGenre);
       }
 
-      return NextResponse.json(result, {
+      return json(result, {
         headers: { "Cache-Control": "no-store, max-age=0" },
       });
     } catch (aiErr) {
       if (aiErr instanceof PlatformAiError && (aiErr.status === 401 || aiErr.status === 429)) {
-        return NextResponse.json({ error: aiErr.message, code: aiErr.code }, { status: aiErr.status });
+        return json({ error: aiErr.message, code: aiErr.code }, { status: aiErr.status });
       }
       console.error("Vision AI error:", aiErr);
     }
 
     // No invented text: if the AI could not read the photos, say so instead of grading a made-up essay.
-    return NextResponse.json(
+    return json(
       { error: "ما قدرنا نقرأ الصور هلأ. جرّب مرة ثانية بعد شوي، أو انسخ النص واستعمل التصحيح النصي." },
       { status: 503 }
     );
   } catch (error) {
     console.error("Error in /api/evaluate-images:", error);
     if (error instanceof PlatformAiError) {
-      return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
+      return json({ error: error.message, code: error.code }, { status: error.status });
     }
-    return NextResponse.json(
+    return json(
       { error: "حدث خطأ أثناء تحليل الصور المرفوعة." },
       { status: 500 }
     );
