@@ -1,5 +1,6 @@
 "use client";
 
+import { authFetch } from "@/lib/supabase";
 import React, { useRef, useState } from "react";
 import {
   Camera,
@@ -232,7 +233,7 @@ export default function ImageGraderModal({
     setErrorMsg(null);
 
     try {
-      const response = await fetch(`/api/evaluate-images?t=${Date.now()}`, {
+      const response = await authFetch("/api/evaluate-images", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         cache: "no-store",

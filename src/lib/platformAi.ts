@@ -1,4 +1,4 @@
-// Server side: every AI call goes to the main platform's `platform-ai` function with the user's own
+// Every AI call goes to the main platform's `platform-ai` function with the user's own
 // token, so the AI keys never live in this project and each student has a daily limit.
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://esifpjjehdnpkhyilctv.supabase.co";
 
